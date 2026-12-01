@@ -15,7 +15,7 @@ import {
 } from './account.js';
 import { initMaster, openMaster } from './master.js';
 import { openForja } from './forja.js';
-import { initDesenvolvimento, renderDesenvolvimento } from './desenvolvimento.js';
+import { initDesenvolvimento, renderDesenvolvimento, devolverPorHabilidade } from './desenvolvimento.js';
 import { calcProgressao, somarDadosBase } from './regras-dev.js';
 import {
   loadAllAgents, createAgent, deleteAgent,
@@ -147,6 +147,7 @@ function refreshAfterDev() {
   populateTab1(agent);   // atributos, Vida, Barreira, FA e o próprio cartão de Desenvolvimento
   populateTab2(agent);   // perícias e Iniciativa
   renderWeapons(agent);  // dados de dano base (+1 a cada 10 PD)
+  populateTab4(agent);   // Traços e Refinamentos comprados viram Habilidades
   updateSummary(agent);
 }
 
@@ -825,11 +826,13 @@ function buildAbilityCard(ability) {
       <button class="ability-remove" title="Remover habilidade">✕ Remover</button>
     </div>
 
-    <p class="ability-label">Descrição da Técnica</p>
+    <p class="ability-label">Descrição da Técnica${ability.imitacao ? ' <span class="ability-tag ability-tag--imit">Imitação</span>' : ''}</p>
     <div class="ability-field-view view-only${!ability.description ? ' empty' : ''}">${esc(ability.description || 'Sem descrição.')}</div>
     <textarea class="ability-textarea edit-only" rows="3" placeholder="Descreva o efeito...">${esc(ability.description || '')}</textarea>
 
-    <p class="ability-label">Refinamento</p>
+    <p class="ability-label">Refinamento${
+      ability.refinementBought ? ' <span class="ability-tag ability-tag--on">adquirido</span>'
+      : ability.traitId ? ' <span class="ability-tag" title="Compre por 1 PD no cartão Desenvolvimento (aba Status)">não adquirido</span>' : ''}</p>
     <div class="ability-field-view view-only${!ability.refinement ? ' empty' : ''}">${esc(ability.refinement || 'Sem refinamento.')}</div>
     <textarea class="ability-textarea edit-only" rows="2" placeholder="Melhoria ou variação...">${esc(ability.refinement || '')}</textarea>
 
@@ -895,6 +898,7 @@ function buildAbilityCard(ability) {
   });
 
   removeBtn.addEventListener('click', () => {
+    devolverPorHabilidade(ability.id);   // se foi comprada com PD, devolve Traço e Refinamento
     removeAbility(ability.id);
     card.remove();
     if (!getActiveAgent().abilities.length) $('#abilities-empty').style.display = '';
