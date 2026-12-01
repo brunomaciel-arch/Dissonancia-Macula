@@ -2,7 +2,7 @@
    DISSONÂNCIA & MÁCULA — state.js  (v2)
    ══════════════════════════════════════════════════════ */
 
-import { pdGastos, pdDisponiveis, calcProgressao, contarCompras, plLegado } from './regras-dev.js';
+import { pdGastos, pdDisponiveis, calcProgressao, contarCompras, plLegado, PD_ACUMULADO_MAX } from './regras-dev.js';
 
 const STORAGE_KEY = 'limiar_agents';
 
@@ -161,7 +161,7 @@ function mergeWithDefaults(agent) {
   merged.progUsos = (agent.progUsos && typeof agent.progUsos === 'object' && !Array.isArray(agent.progUsos)) ? agent.progUsos : {};
   merged.distribInicial = agent.distribInicial === true;
   // Fichas antigas: o PD acumulado nunca pode ser menor que o que já foi gasto em Potencial Latente
-  merged.devDesenvolvimento = Math.max(merged.devDesenvolvimento || 0, pdGastos(merged));
+  merged.devDesenvolvimento = Math.max(Math.min(merged.devDesenvolvimento || 0, PD_ACUMULADO_MAX), pdGastos(merged));
   if (merged.rdTier             === undefined) merged.rdTier             = 'comum';
   // migração: campo único 'forma' (ou legado 'focus') vira formaPrimaria
   if (!merged.formaPrimaria && (agent.forma || agent.focus)) {
