@@ -3,6 +3,8 @@
    · Gasto de PD e Aumento do Potencial Latente (livro, pág. 14)
    · Distribuição inicial de atributos (pág. 17)
    · Bônus de Progressão (pág. 46)
+   · Traços e Refinamentos do Grimório da Ordem, da Ruína e dos Registros de
+     Adrenalina (pág. 34+): a compra cria a Habilidade na aba Habilidades
 
    As regras vivem em regras-dev.js (funções puras). Este módulo
    desenha o cartão "Desenvolvimento" da aba Status, o assistente de
@@ -19,18 +21,24 @@ import {
   custoPotencialLatente, ganhosPotencialLatente,
   contarCompras, plLegado, pdGastos, pdDisponiveis, opcoesDeGasto,
   BONUS_PROGRESSAO, ACOES_MAIORES_MAX, calcProgressao,
+  PD_ACUMULADO_MAX, CUSTO_TRACO, CUSTO_REF_TRACO,
 } from './regras-dev.js';
+import {
+  TRACOS, GRIMORIOS, traco, IMITACAO_DE, IMITACAO_MAX, descricaoDaHabilidade, linhaDeCusto,
+} from './grimorio.js';
 
-const PD_ACUM_MAX = 99;
+const PD_ACUM_MAX = PD_ACUMULADO_MAX;   // 30 PD por personagem (livro, pág. 34)
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const novoId = () => `dev_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+const novoIdHabilidade = () => `agent_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
 
 let ctx = { toast: () => {}, onChange: null };
 
 /* Rascunhos de tela (não vão para a ficha) */
 let plRascunho    = null;   // { p1, p2 } enquanto o painel de Potencial Latente está aberto
+let grimPainel    = null;   // { modo: 'inicial' | 'novo' | 'refino', aba } enquanto o painel do Grimório está aberto
 let distRascunho  = null;   // { raz, ins, pre, prs, fis } do assistente de distribuição
 let distAgenteId  = null;   // rascunhos valem só para o personagem aberto
 let distAberta    = true;   // <details> do assistente
@@ -59,6 +67,7 @@ export function renderDesenvolvimento(agent) {
     distAgenteId = agent.id;
     distRascunho = null;
     plRascunho   = null;
+    grimPainel   = null;
     armado       = false;
     distAberta   = !agent.distribInicial;
   }
@@ -142,6 +151,7 @@ function htmlGastos(a) {
     <div class="dev-sub">
       <h3 class="dev-sub__title">Gastar Pontos de Desenvolvimento</h3>
       <div class="dev-table">
+        ${linhaInicial(a, op.tracoInicial)}
         ${linha('traco',    'Novo Traço',                             `${tracos} / ${TRACOS_MAX} Traços (o Traço Inicial é grátis)`, op.traco)}
         ${linha('refTraco', 'Refinamento de Traço',                   `${c.refTraco} / ${tracos} (1 por Traço)`,                      op.refTraco)}
         ${linha('refForma', 'Refinamento ou Proficiência de Forma',   `${c.refForma} / ${FORMAS_MAX} Formas`,                         op.refForma)}
@@ -149,6 +159,100 @@ function htmlGastos(a) {
                             pl >= PL_MAX ? `${pl} / ${PL_MAX} aumentos` : `${pl} / ${PL_MAX} · ${ganho}`, op.pl)}
       </div>
       ${plRascunho ? htmlPL(a) : ''}
+      ${grimPainel ? htmlGrimorio(a) : ''}
+    </div>`;
+}
+
+/* ── Traço Inicial (grátis) ── */
+function linhaInicial(a, o) {
+  const esc1 = (a.devLog || []).find(e => e.tipo === 'tracoInicial');
+  const nome = esc1?.nome ? `Escolhido: ${esc1.nome}` : '1 Traço do seu Grimório, só a Técnica';
+  return `
+    <div class="dev-row${o.ok ? '' : ' dev-row--off'}">
+      <span class="dev-row__cost">GRÁTIS</span>
+      <span class="dev-row__name">Traço Inicial</span>
+      <span class="dev-row__use">${esc(nome)}</span>
+      <button class="dev-buy" data-act="grim-abrir" data-modo="inicial" ${o.ok ? '' : 'disabled'} title="${esc(o.ok ? '' : o.motivo)}">Escolher</button>
+    </div>`;
+}
+
+/* ── Painel do Grimório (escolher Traço / Refinamento) ── */
+function abasDoGrimorio(a, modo) {
+  const meu = a.charType || '';
+  if (!meu) return Object.keys(GRIMORIOS).map(t => ({ tipo: t, rotulo: GRIMORIOS[t].nome, imitacao: false }));
+  const abas = [{ tipo: meu, rotulo: GRIMORIOS[meu].nome, imitacao: false }];
+  const im = IMITACAO_DE[meu];
+  if (modo === 'novo' && im) abas.push({ tipo: im, rotulo: `${GRIMORIOS[im].nome} (Imitação)`, imitacao: true });
+  return abas;
+}
+
+function htmlGrimorio(a) {
+  const { modo } = grimPainel;
+  const titulo = modo === 'inicial' ? 'Traço Inicial — grátis, só a Técnica'
+               : modo === 'novo'    ? `Novo Traço — ${CUSTO_TRACO} PD`
+               :                      `Refinamento de Traço — ${CUSTO_REF_TRACO} PD`;
+  const fechar = '<button class="dev-ghost" data-act="grim-fechar">Fechar</button>';
+
+  /* Refinamento: lista os Traços da ficha que ainda não foram refinados */
+  if (modo === 'refino') {
+    const itens = (a.abilities || []).filter(h => !h.refinementBought).map(h => {
+      const t = h.traitId ? traco(h.traitId) : null;
+      return `
+        <div class="grim-item">
+          <div class="grim-item__top">
+            <b>${esc(h.name || 'Sem nome')}</b>
+            <span class="grim-item__tipo">${esc(GRIMORIOS[h.type]?.nome || h.type || '')}${h.imitacao ? ' · Imitação' : ''}</span>
+            <button class="dev-buy" data-act="grim-refinar" data-hab="${esc(h.id)}">Refinar · ${CUSTO_REF_TRACO} PD</button>
+          </div>
+          <p class="grim-item__ref"><b>Refinamento:</b> ${t ? esc(t.refinamento) : 'Habilidade criada à mão: o PD é gasto e você descreve o refinamento no card.'}</p>
+        </div>`;
+    }).join('');
+    return `
+      <div class="dev-grim">
+        <div class="dev-grim__head"><p class="dev-pl__title">${titulo}</p>${fechar}</div>
+        <div class="dev-grim__lista">${itens || '<p class="dev-grim__vazio">Todos os seus Traços já têm Refinamento.</p>'}</div>
+      </div>`;
+  }
+
+  /* Traço Inicial / Novo Traço: catálogo do Grimório (ou da Imitação) */
+  const abas = abasDoGrimorio(a, modo);
+  const aba  = abas.find(x => x.tipo === grimPainel.aba) || abas[0];
+  const meu  = a.charType || null;
+  const imitados = (a.abilities || []).filter(h => h.imitacao).length;
+  const tem = new Set((a.abilities || []).map(h => h.traitId).filter(Boolean));
+  const dica = !meu
+    ? 'Defina o Tipo do personagem na aba Status (Ordem, Ruína ou Adrenalina) para aplicar as regras de Imitação.'
+    : aba.imitacao
+      ? `Imitação: até ${IMITACAO_MAX} Traços fixos de outro Grimório, pagos com ${GRIMORIOS[meu].recurso} (${imitados} / ${IMITACAO_MAX} usados).`
+      : '';
+
+  const itens = TRACOS.filter(t => t.tipo === aba.tipo).map(t => {
+    const possui  = tem.has(t.id);
+    const bloqueioImit = aba.imitacao && imitados >= IMITACAO_MAX;
+    const motivo = possui ? 'Você já tem este Traço' : bloqueioImit ? `Limite de ${IMITACAO_MAX} imitações` : '';
+    return `
+      <div class="grim-item${possui ? ' grim-item--tem' : ''}">
+        <div class="grim-item__top">
+          <b>${esc(t.nome)}</b>
+          <button class="dev-buy" data-act="grim-comprar" data-id="${esc(t.id)}" ${motivo ? 'disabled' : ''} title="${esc(motivo)}">
+            ${possui ? 'Adquirido' : modo === 'inicial' ? 'Escolher' : `Adquirir · ${CUSTO_TRACO} PD`}</button>
+        </div>
+        <p class="grim-item__custo">${esc(linhaDeCusto(t, meu))}</p>
+        <p class="grim-item__tec">${esc(t.tecnica)}</p>
+        <details class="grim-item__ref"><summary>Refinamento (${CUSTO_REF_TRACO} PD)</summary><p>${esc(t.refinamento)}</p></details>
+      </div>`;
+  }).join('');
+
+  const tabs = abas.length > 1
+    ? `<div class="dev-chips grim-abas">${abas.map(x => `<button class="dev-chip${x.tipo === aba.tipo ? ' active' : ''}" data-act="grim-aba" data-aba="${x.tipo}">${esc(x.rotulo)}</button>`).join('')}</div>`
+    : `<p class="dev-pl__ganho">${esc(aba.rotulo)}</p>`;
+
+  return `
+    <div class="dev-grim">
+      <div class="dev-grim__head"><p class="dev-pl__title">${titulo}</p>${fechar}</div>
+      ${tabs}
+      ${dica ? `<p class="dev-pl__ganho">${esc(dica)}</p>` : ''}
+      <div class="dev-grim__lista">${itens}</div>
     </div>`;
 }
 
@@ -196,13 +300,17 @@ function htmlHistorico(a) {
   const ultimoPL = [...log].reverse().find(e => e.tipo === 'pl');
 
   const rotulo = e => {
-    if (e.tipo === 'traco')    return 'Novo Traço';
-    if (e.tipo === 'refTraco') return 'Refinamento de Traço';
+    if (e.tipo === 'tracoInicial') return `Traço Inicial (grátis)${e.nome ? ` — ${esc(e.nome)}` : ''}`;
+    if (e.tipo === 'traco')    return `Novo Traço${e.nome ? ` — ${esc(e.nome)}` : ''}${e.imitacao ? ' <small>(Imitação)</small>' : ''}`;
+    if (e.tipo === 'refTraco') return `Refinamento de Traço${e.nome ? ` — ${esc(e.nome)}` : ''}`;
     if (e.tipo === 'refForma') return 'Refinamento/Proficiência de Forma';
     const attrs = Object.entries(e.attrs || {}).map(([k, v]) => `+${v} ${k.toUpperCase()}`).join(', ');
     return `Potencial Latente — ${e.n}º <small>(+${e.vida || 0} Vida${attrs ? `, ${attrs}` : ''})</small>`;
   };
   const podeDesfazer = e => {
+    if ((e.tipo === 'traco' || e.tipo === 'tracoInicial') && e.habId && log.some(x => x.tipo === 'refTraco' && x.habId === e.habId)) {
+      return 'Desfaça antes o Refinamento deste Traço';
+    }
     if (e.tipo === 'traco') return tracos - 1 >= c.refTraco ? '' : 'Remova antes um Refinamento de Traço';
     if (e.tipo === 'pl')    return e.id === ultimoPL?.id ? '' : 'Só o último aumento de Potencial Latente pode ser desfeito';
     return '';
@@ -265,7 +373,7 @@ function htmlProgressao(a) {
         <div class="prog-sum__item"><b>+${pr.dadosDanoExtra}</b><span>dado(s) de dano base</span></div>
         <div class="prog-sum__item"><b>${pr.faNormais}</b><span>FA por turno (+1 com Fluidez)</span></div>
         <div class="prog-sum__item"><b>${pr.acoesMaiores} / ${ACOES_MAIORES_MAX}</b><span>Ações Maiores por turno</span></div>
-        <div class="prog-sum__item prog-sum__item--forma ${pr.formaExtra ? 'on' : ''}"><b>${pr.formaExtra ? '✓' : '—'}</b><span>Forma extra</span></div>
+        <div class="prog-sum__item prog-sum__item--forma ${pr.segundaForma ? 'on' : ''}"><b>${pr.segundaForma ? '✓' : '—'}</b><span>Segunda Forma</span></div>
       </div>
       <div class="prog-table">
         ${BONUS_PROGRESSAO.filter(b => b.pd > 0).map(linhaBonus).join('')}
@@ -380,6 +488,11 @@ function onClick(e) {
     case 'pa':        return passoPA(a, t.dataset.dir);
     case 'pd':        return passoPD(a, t.dataset.dir);
     case 'buy':       return comprar(a, t.dataset.tipo);
+    case 'grim-abrir':  return abrirGrimorio(a, t.dataset.modo);
+    case 'grim-fechar': grimPainel = null; return renderDesenvolvimento(a);
+    case 'grim-aba':    grimPainel = { ...grimPainel, aba: t.dataset.aba }; return renderDesenvolvimento(a);
+    case 'grim-comprar': return adquirirTraco(a, t.dataset.id);
+    case 'grim-refinar': return refinarTraco(a, t.dataset.hab);
     case 'pl-attr':   return escolherAtributoPL(a, t.dataset.slot, t.dataset.attr);
     case 'pl-ok':     return confirmarPL(a);
     case 'pl-cancel': plRascunho = null; return renderDesenvolvimento(a);
@@ -425,11 +538,87 @@ function comprar(a, tipo) {
 
   if (tipo === 'pl') {                       // abre o painel de escolha de atributos
     plRascunho = { p1: null, p2: null };
+    grimPainel = null;
     return renderDesenvolvimento(a);
   }
+  if (tipo === 'traco' || tipo === 'refTraco') return abrirGrimorio(a, tipo === 'traco' ? 'novo' : 'refino');
   a.devLog.push({ id: novoId(), tipo, custo: o.custo, ts: Date.now() });
   avisar(`${o.custo} PD gastos.`, 'success');
   persistir(a, { recarregar: false });
+}
+
+/* ── Traços e Refinamentos do Grimório: a compra cria a Habilidade ── */
+function abrirGrimorio(a, modo) {
+  const o = opcoesDeGasto(a)[modo === 'inicial' ? 'tracoInicial' : modo === 'novo' ? 'traco' : 'refTraco'];
+  if (!o.ok) return avisar(o.motivo || 'Compra indisponível.', 'error');
+  plRascunho = null;
+  grimPainel = { modo, aba: a.charType || 'ordem' };
+  renderDesenvolvimento(a);
+}
+
+function adquirirTraco(a, traitId) {
+  if (!grimPainel || grimPainel.modo === 'refino') return;
+  const inicial = grimPainel.modo === 'inicial';
+  const t = traco(traitId);
+  if (!t) return;
+
+  const o = opcoesDeGasto(a)[inicial ? 'tracoInicial' : 'traco'];
+  if (!o.ok) return avisar(o.motivo || 'Compra indisponível.', 'error');
+  if ((a.abilities || []).some(h => h.traitId === t.id)) return avisar('Você já tem este Traço.', 'error');
+
+  const meu = a.charType || null;
+  const imitacao = !!meu && t.tipo !== meu;
+  if (imitacao && inicial) return avisar('O Traço Inicial precisa ser do seu próprio Grimório.', 'error');
+  if (imitacao && t.tipo !== IMITACAO_DE[meu]) return avisar('Esse Grimório não pode ser imitado pelo seu Tipo.', 'error');
+  if (imitacao && (a.abilities || []).filter(h => h.imitacao).length >= IMITACAO_MAX) {
+    return avisar(`Limite de ${IMITACAO_MAX} Traços por Imitação.`, 'error');
+  }
+
+  const hab = {
+    id: novoIdHabilidade(), name: t.nome, type: t.tipo,
+    description: descricaoDaHabilidade(t, meu), refinement: '',
+    traitId: t.id, refinementBought: false, imitacao,
+  };
+  a.abilities.push(hab);
+  a.devLog.push({
+    id: novoId(), tipo: inicial ? 'tracoInicial' : 'traco', custo: inicial ? 0 : CUSTO_TRACO,
+    habId: hab.id, traitId: t.id, nome: t.nome, imitacao, ts: Date.now(),
+  });
+  grimPainel = null;
+  avisar(inicial ? `Traço Inicial: ${t.nome} (aba Habilidades).` : `${t.nome} adquirido: ${CUSTO_TRACO} PD (aba Habilidades).`, 'success');
+  persistir(a);
+}
+
+function refinarTraco(a, habId) {
+  const hab = (a.abilities || []).find(h => h.id === habId);
+  if (!hab || hab.refinementBought) return;
+  const o = opcoesDeGasto(a).refTraco;
+  if (!o.ok) return avisar(o.motivo || 'Compra indisponível.', 'error');
+
+  const t = hab.traitId ? traco(hab.traitId) : null;
+  hab.refinementBought = true;
+  if (t) hab.refinement = t.refinamento;
+  a.devLog.push({ id: novoId(), tipo: 'refTraco', custo: CUSTO_REF_TRACO, habId, nome: hab.name, ts: Date.now() });
+  grimPainel = null;
+  avisar(`Refinamento de ${hab.name || 'Traço'} adquirido: ${CUSTO_REF_TRACO} PD.`, 'success');
+  persistir(a);
+}
+
+/**
+ * Chamada quando uma Habilidade comprada é removida na aba Habilidades:
+ * os PD gastos nela (Traço e Refinamento) voltam para o personagem.
+ */
+export function devolverPorHabilidade(habId) {
+  const a = getActiveAgent();
+  if (!a || !habId) return 0;
+  const doTraco = (a.devLog || []).filter(e => e.habId === habId);
+  if (!doTraco.length) return 0;
+  const devolvido = doTraco.reduce((n, e) => n + (e.custo || 0), 0);
+  a.devLog = a.devLog.filter(e => e.habId !== habId);
+  saveAgent(a);
+  renderDesenvolvimento(a);
+  if (devolvido) avisar(`${devolvido} PD devolvidos.`, 'success');
+  return devolvido;
 }
 
 function escolherAtributoPL(a, slot, attr) {
@@ -481,9 +670,23 @@ function desfazer(a, id) {
   if (i === -1) return;
   const e = a.devLog[i];
 
+  if ((e.tipo === 'traco' || e.tipo === 'tracoInicial') && e.habId && a.devLog.some(x => x.tipo === 'refTraco' && x.habId === e.habId)) {
+    return avisar('Desfaça antes o Refinamento deste Traço.', 'error');
+  }
   if (e.tipo === 'traco') {
     const c = contarCompras(a.devLog);
     if (1 + c.traco - 1 < c.refTraco) return avisar('Remova antes um Refinamento de Traço.', 'error');
+  }
+  if ((e.tipo === 'traco' || e.tipo === 'tracoInicial') && e.habId) {
+    a.abilities = (a.abilities || []).filter(h => h.id !== e.habId);       // a Habilidade some da aba
+  }
+  if (e.tipo === 'refTraco' && e.habId) {
+    const hab = (a.abilities || []).find(h => h.id === e.habId);
+    if (hab) {
+      const t = hab.traitId ? traco(hab.traitId) : null;
+      hab.refinementBought = false;
+      if (t && hab.refinement === t.refinamento) hab.refinement = '';      // preserva texto que o jogador tenha reescrito
+    }
   }
   if (e.tipo === 'pl') {
     const ultimo = [...a.devLog].reverse().find(x => x.tipo === 'pl');
