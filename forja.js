@@ -1,6 +1,6 @@
 /* ══════════════════════════════════════════════════════
    DISSONÂNCIA & MÁCULA — forja.js
-   Forja das Armas (Arsenal e Módulos, pp. 25–27 do livro).
+   Forja das Armas (Arsenal e Módulos, pp. 25–27 do livro; conferida com a edição D_M_2).
    Montagem em cinco passos, sorteio, caderno local e saída pronta
    para o Arsenal da ficha (jogador) ou para a concessão (mestre).
    API: openForja({ mode, onUse, useLabel, toast })
@@ -18,7 +18,7 @@ const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '
 const CL = {
   peq:  { n: 'Pequena',   d: '1d6', a: 3.5, v: 3, p: 50,  c: 6, w: 'Leve',   wt: 'Leve ou Desarmado', bd: '1d4', h: 'Uma mão' },
   uma:  { n: 'Uma Mão',   d: '1d8', a: 4.5, v: 3, p: 100, c: 6, w: 'Médio',  wt: 'Médio',             bd: '1d6', h: 'Uma mão' },
-  duas: { n: 'Duas Mãos', d: '2d6', a: 7,   v: 2, p: 150, c: 4, w: 'Pesado', wt: 'Pesado',            bd: '1d8', h: 'Duas mãos' },
+  duas: { n: 'Duas Mãos', d: '1d10', a: 5.5, v: 2, p: 150, c: 4, w: 'Pesado', wt: 'Pesado',            bd: '1d8', h: 'Duas mãos' },
   esc:  { n: 'Escudo',    d: '1d4', a: 2.5, v: 1, p: 50,  c: 0, w: 'Médio',  wt: 'Médio',             bd: '—',   h: 'Uma mão (escudo)' },
 };
 const PS = { Desarmado: 1, Leve: 0, 'Médio': -1, Pesado: -2 };
@@ -44,17 +44,19 @@ const TR = {
 /* f: c = só corpo-a-corpo · d = só disparo · a = qualquer */
 const MD = [
   { i: 'acu', n: 'Acuidade', g: 1, p: 60, f: 'c', d: 'Usa Precisão no lugar de Físico, no acerto e no dano.' },
-  { i: 'arr', n: 'Arremesso', g: 1, p: 40, f: 'c', d: 'Arremessa a arma até zona curta, com o mesmo modificador de ataque.' },
+  { i: 'arr', n: 'Arremesso', g: 1, p: 120, f: 'c', d: 'Arremessa a arma até zona média, com desvantagem, usando o mesmo modificador de ataque.' },
   { i: 'alc', n: 'Alcance', g: 1, p: 80, f: 'c', d: 'Ataca até zona curta, sem desvantagem.' },
   { i: 'alm', n: 'Alcance Médio', g: 1, p: 120, f: 'a', d: 'Ataca até zona média, sem desvantagem.' },
   { i: 'cex', n: 'Carga Expandida', g: 1, p: 120, f: 'd', d: '+2 Cargas.' },
   { i: 'gua', n: 'Guarda', g: 1, p: 120, f: 'c', d: '+1 em Aparar (Redirecionamento). Exclusivo de Escudos.' },
   { i: 'oc', n: 'Ocultável', g: 1, p: 60, f: 'a', d: 'Escondível, só de uma mão. +1d6 em Engano para escondê-la e em Ataque Furtivo.' },
-  { i: 'vc', n: 'Versátil (CaC)', g: 1, p: 175, f: 'c', d: 'Uma ou duas mãos. Duas: +1d4 de dano e +2 em Aparar. Uma: mão livre.' },
+  { i: 'vc', n: 'Versátil (CaC)', g: 1, p: 175, f: 'c', d: 'Uma ou duas mãos. Uma: ação menor para atacar com a arma secundária, em desvantagem, na mesma ação de ataque. Duas: +1d4 de dano e +2 em Aparar.' },
   { i: 'vd', n: 'Versátil (Disparo)', g: 1, p: 175, f: 'd', d: 'Uma ou duas mãos. Duas: vantagem no acerto se não se mover. Uma: ataca Agarrado, com desvantagem.' },
   { i: 'alg', n: 'Alcance Longo', g: 2, p: 350, f: 'd', d: 'Ataca até zona longa, sem desvantagem.' },
   { i: 'qui', n: 'Aplicador Químico', g: 2, p: 300, f: 'a', d: 'Aplica Queimadura ou Veneno; em Fluidez no acerto, acúmulos pela tabela.' },
   { i: 'pen', n: 'Penetração', g: 2, p: 300, f: 'a', d: 'Ignora 2 pontos de RD. Não acumula com outras fontes: vale o maior.' },
+  { i: 'crm', n: 'Controle Remoto (CaC)', g: 2, p: 500, f: 'c', d: 'Controla armas corpo-a-corpo à distância: ataca com elas por uma Ação Menor e as move só até zona média por turno.' },
+  { i: 'ret', n: 'Retorno', g: 2, p: 200, f: 'c', d: 'A arma corpo-a-corpo arremessada volta imediatamente à mão do usuário.' },
   { i: 'tra', n: 'Transformação', g: 2, p: 100, f: 'a', d: 'Modo B com Mecanismo e Tipo próprios, dado um degrau abaixo.' },
   { i: 'ano', n: 'Anomalia', g: 3, p: 1000, f: 'a', d: '1 FA: por um turno, Barreiras Mágicas à metade; você fica Enfraquecido.' },
   { i: 'ant', n: 'Anticorrupção', g: 3, p: 1000, f: 'a', d: '2 ações e 1 FA: RD de Criaturas Corrompidas −4 e ND de Execução −4.' },
@@ -138,7 +140,7 @@ function info() {
     ['Ataque com', at + (has('acu') ? ' (Acuidade)' : '')],
     ['Dano', `${c.d} + ${at}${S.prof ? ' + 1 (' + S.tp + ')' : ''}`],
     ['Dado médio', f1(c.a) + ' (+1 do tipo, com proficiência)'],
-    ['Alcance', r + (has('arr') ? ' · arremesso: Curta' : '')],
+    ['Alcance', r + (has('arr') ? ' · arremesso: Média (desvantagem)' : '') + (has('crm') ? ' · controle remoto: Média' : '')],
     ['Iniciativa', `Peso ${pw > 0 ? '+' : ''}${pw} (${peso()})`],
     ['Mãos', mao],
     ['Vagas', `${used()} / ${c.v}`],
@@ -171,7 +173,7 @@ function info() {
     + (cg ? ` Cargas: ${cg}.` : '');
   const item = {
     name: (S.nm || 'Arma sem nome').slice(0, 80), description: desc.slice(0, 500), market: LV[g],
-    damage: c.d, range: (r + (has('arr') ? ' (arremesso: Curta)' : '')).slice(0, 60),
+    damage: c.d, range: (r + (has('arr') ? ' (arremesso: Média)' : '') + (has('crm') ? ' (controle remoto: Média)' : '')).slice(0, 60),
     modules: modl.join(', ').slice(0, 200), price: p + ' CDU', qty: 1,
     weaponWeight: (pw >= 0 ? '+' : '') + pw, weaponAttr: at === 'Precisão' ? 'pre' : 'fis', weaponBonus: S.prof ? 1 : 0, attackBonus: 0,
   };
