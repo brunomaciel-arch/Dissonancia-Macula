@@ -4538,3 +4538,42 @@ select.field-select option {
   .prog-row__state { grid-row: 1; grid-column: 3; }
   .dist-grid { gap: 5px; }
 }
+
+/* ── Grimório: escolher Traço / Refinamento (cartão Desenvolvimento) ── */
+.dev-grim {
+  margin-top: 10px; padding: 14px;
+  border: 1px solid var(--cyan-dim, var(--cyan)); border-radius: var(--radius-md);
+  background: rgba(0, 229, 255, 0.04);
+  display: flex; flex-direction: column; gap: 10px;
+}
+.dev-grim__head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.dev-grim .dev-pl__title { color: var(--cyan); }
+.grim-abas { margin-bottom: 2px; }
+.dev-grim__lista { display: flex; flex-direction: column; gap: 6px; max-height: 460px; overflow-y: auto; padding-right: 4px; }
+.dev-grim__vazio { font-size: 0.78rem; color: var(--text-dim); padding: 8px 4px; }
+.grim-item {
+  padding: 10px 12px; background: var(--bg-panel);
+  border: 1px solid var(--border); border-radius: var(--radius-sm);
+}
+.grim-item--tem { opacity: 0.55; }
+.grim-item__top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.grim-item__top b { font-size: 0.86rem; color: var(--text-bright); margin-right: auto; }
+.grim-item__tipo { font-family: var(--font-mono); font-size: 0.62rem; color: var(--text-dim); }
+.grim-item__custo { margin: 6px 0 4px; font-family: var(--font-mono); font-size: 0.64rem; color: var(--gold); }
+.grim-item__tec, .grim-item__ref { margin: 4px 0 0; font-size: 0.76rem; line-height: 1.45; color: var(--text-mid); }
+.grim-item__ref summary { cursor: pointer; font-family: var(--font-mono); font-size: 0.66rem; color: var(--cyan); letter-spacing: 0.04em; }
+.grim-item__ref p { margin: 4px 0 0; }
+
+/* Habilidades compradas com PD: etiquetas no card */
+.ability-tag {
+  display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: var(--radius-sm);
+  font-family: var(--font-mono); font-size: 0.58rem; letter-spacing: 0.04em; text-transform: none;
+  color: var(--text-dim); border: 1px solid var(--border-mid);
+}
+.ability-tag--on   { color: var(--green); border-color: var(--green); }
+.ability-tag--imit { color: var(--gold);  border-color: var(--gold-dim); }
+
+@media (max-width: 700px) {
+  .dev-grim__lista { max-height: 380px; }
+  .grim-item__top b { flex-basis: 100%; }
+}
