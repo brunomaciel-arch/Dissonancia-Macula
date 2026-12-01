@@ -24,7 +24,7 @@ Cada ficha é dividida em seis abas acessíveis pelo menu superior: **ID**, **St
  
 Informações de identidade do personagem:
  
-- **Foto** — área clicável para adicionar uma imagem. Com foto carregada, dois botões aparecem no canto superior direito: **Trocar** (substitui a foto) e **Mover** (ativa o modo de reposicionamento e zoom). No modo Mover, arraste a imagem para reposicioná-la e use o slider ou o scroll do mouse para ajustar o zoom. Posição e zoom são salvos automaticamente.
+- **Foto** — área clicável para adicionar uma imagem. Com foto carregada, dois botões aparecem no canto superior direito: **Trocar** (substitui a foto) e **Mover** (ativa o modo de reposicionamento e zoom). No modo Mover, arraste a imagem para reposicioná-la e use o slider ou o scroll do mouse para ajustar o zoom. Posição e zoom são salvos automaticamente. A imagem é reduzida antes de salvar (até 1000 px, JPEG) para caber no armazenamento do navegador, que é de cerca de 5 MB para todas as fichas juntas; a tela só confirma "Foto atualizada!" depois que a gravação realmente funcionou e, se o armazenamento estiver cheio, avisa em vez de falhar em silêncio. Fotos antigas muito pesadas são reduzidas sozinhas ao abrir o site.
 - **Campos de identidade** — Nome, Título/Codinome, Idade e Ano de Nascimento
 - **Forma Primária e Forma Secundária** — seletores com as 7 formas: Vanguarda Operacional, Purificador Clínico, Batedor de Perímetro, Sapeador Industrial, Oficial de Comando, Espectro Operacional e Engenheiro de Sistemas. Fichas antigas, com a Forma escrita à mão, mantêm o texto como uma opção extra marcada "(antigo)" até que uma das 7 seja escolhida
 - **História** — campo de texto livre para a narrativa do personagem
@@ -47,19 +47,27 @@ Controle completo dos valores vitais, atributos e estado do personagem.
 - **Barreira Mágica** — limite calculado automaticamente por (RAZ + INS) × 5. Mesmos atalhos da Vida
 - **Tipo do Personagem** — seletor de Ordem, Adrenalina ou Ruína. Também define o tipo exibido na Fonte (nos exports e no Discord)
 - **Fonte** — 0 a 10 pips interativos
-- **Fontes de Ação** — 5 hexágonos de uso. Clicar numa caixa preenche também todas as anteriores; clicar numa caixa já preenchida esvazia ela e as seguintes
+- **Fontes de Ação** — 5 hexágonos de uso. Clicar numa caixa preenche também todas as anteriores; clicar numa caixa já preenchida esvazia ela e as seguintes. A quantidade liberada é automática: base 2 + 1 em 6 PD + 1 em 20 PD (Bônus de Progressão). O hexágono seguinte (tracejado em dourado) é o extra de Fluidez e os demais ficam bloqueados
 - **Salvaguarda** — testes contra a morte: 3 hexágonos de Vida e 3 de Morte, com o mesmo preenchimento em sequência das Fontes de Ação
 **Condições Ativas** — campo de texto livre para traumas de exposição e efeitos ativos em curso.
  
-**Desenvolvimento:**
-- Aprendizado (0 a 5)
-- Desenvolvimento (0 a 30)
-- Potencial Latente (0 a 10)
+**Distribuição inicial (cartão Atributos, pág. 17 do livro):** assistente recolhível com os valores **4, 3, 2, 2 e 1**. Cada atributo recebe um valor (o 2 pode repetir uma vez; os demais não) e os restantes são mostrados na hora. Ao aplicar, a ficha define os cinco atributos, a **Vida inicial = 10 + Físico** (pág. 20) e a Barreira Mágica cheia. Se o personagem já tem atributos, o botão pede uma segunda confirmação antes de substituí-los. Depois do primeiro aumento de Potencial Latente a distribuição não pode mais ser refeita
+
+**Desenvolvimento (pág. 13–14 e 46):**
+- **PA → PD** — a cada 5 Pontos de Aprendizado, 1 PD é somado automaticamente
+- **PD acumulados / gastos / disponíveis** — o acumulado pode ser ajustado à mão (concessões do mestre, correções), mas nunca fica abaixo do que já foi gasto nem passa do **limite de 30 PD** por personagem (pág. 34 do livro)
+- **Gastar PD** — Traço Inicial (grátis), Novo Traço (2 PD, máx. 6 Traços contando o inicial), Refinamento de Traço (1 PD, 1 por Traço), Refinamento ou Proficiência de Forma (1 PD, máx. 2) e **Potencial Latente** (1 PD do 1º ao 6º, 2 PD do 7º ao 10º). Os limites e a falta de PD bloqueiam o botão
+- **Traços do Grimório** — *Escolher*, *Novo Traço* e *Refinamento* abrem o catálogo dos **45 Traços** do livro (15 do Grimório da Ordem, 15 do Grimório da Ruína e 15 dos Registros de Adrenalina, com Técnica, custo, duração, recarga e Refinamento). O catálogo mostra o Grimório do **Tipo** do personagem (aba Status). A compra cria a **Habilidade** na aba Habilidades: o Traço entra só com a Técnica e o texto do Refinamento aparece no card quando ele é comprado (etiqueta *adquirido*). **Imitação** (pág. 20): até 2 Traços de outro Grimório (Ordem e Ruína imitam os Registros de Adrenalina; Adrenalina imita o Grimório da Ordem), com o custo convertido para o recurso do personagem e a etiqueta *Imitação*. Não dá para ter o mesmo Traço duas vezes
+- **Remover uma Habilidade comprada** na aba Habilidades devolve os PD gastos nela (Traço e Refinamento); o histórico também permite desfazer cada compra
+- **Potencial Latente** — abre um painel para escolher onde aplicar o ganho: compra **ímpar** = +2 Vida e +1 em um atributo; compra **par** = +2 Vida e +3 pontos em dois atributos diferentes (+2 e +1). Atributos no máximo (12) ficam bloqueados. A ficha atualiza atributos, Vida máxima, Barreira, perícias e Iniciativa
+- **Histórico de compras** — cada compra pode ser desfeita (✕) e devolve os PD; no Potencial Latente só o último aumento, revertendo atributos e Vida. Fichas antigas com Potencial Latente anotado à mão aparecem como registro anterior à automação
+- **Bônus de Progressão** — tabela da pág. 46 com marcos desbloqueados pelos **PD acumulados**. Aplica automaticamente: **+1 dado de dano base a cada 10 PD** (aparece no Arsenal e é usado na rolagem de dano), **+1 FA** em 6 e 20 PD, **Ações Maiores** (1 + 1 a cada 15 PD, máx. 3) e a **Segunda Forma** em 10 PD. Os bônus com usos limitados (3, 6, 14, 20 e 30 PD) têm hexágonos de uso, renovados pelos botões **Nova cena** e **Nova sessão**
+- A lógica das regras fica em `regras-dev.js` (funções puras) e a interface em `desenvolvimento.js`
 ---
  
 ### Aba Perícias
  
-A aba abre com os blocos de **Iniciativa** e **Arsenal — Dano** no topo, seguidos pelas 21 perícias organizadas por atributo base. Todos os blocos ocupam a largura total, com as perícias distribuídas em colunas dentro de cada um. Clique em qualquer perícia para rolar os dados.
+A aba abre com os blocos de **Iniciativa** e **Arsenal — Ataque e Dano** no topo, seguidos pelas 21 perícias organizadas por atributo base. Todos os blocos ocupam a largura total, com as perícias distribuídas em colunas dentro de cada um. Clique em qualquer perícia para rolar os dados.
  
 **Grupos:**
 - Físico: Atletismo, Força, Resistência Física
@@ -70,7 +78,9 @@ A aba abre com os blocos de **Iniciativa** e **Arsenal — Dano** no topo, segui
 - Híbridos (média de dois atributos): Redirecionamento, Medicina, Confecção e Reparo, Resistência Mental, Concentração, Agilidade, Pilotagem, Investigação, Negociação
 **Iniciativa** — calculada como 2d10 + Instinto + Peso da Arma. O Peso é o modificador de Iniciativa da arma, com sinal: Desarmado +1, Leve +0, Médio −1, Pesado −2. Um seletor permite escolher qual arma do Arsenal está em uso; sem arma selecionada, assume-se +0. Rola e envia ao Discord como as demais perícias.
  
-**Arsenal (rolagem de dano)** — todo item do Arsenal que tiver uma expressão de dano válida (ex: `2d6+3`) aparece automaticamente nesta aba como uma linha clicável, com seletor de atributo base e campo de bônus extra, permitindo rolar o dano do item diretamente.
+**Arsenal (rolagem de ataque e dano)** — todo item do Arsenal que tiver uma expressão de dano válida (ex: `2d6+3`) aparece automaticamente nesta aba. Cada arma tem **um único seletor de atributo**, ao lado do nome, que vale para as duas rolagens, e dois blocos lado a lado (empilhados no celular), cada um com seu próprio campo de bônus extra:
+- **Ataque** — `2d10 + atributo da arma + bônus extra` (soma também o Bônus do Painel de Rolagem, como nas perícias). Usa as mesmas qualidades de rolagem das perícias (Axioma, Absurdo, Fluidez, Atrito)
+- **Dano** — expressão de dano da arma + atributo da arma + bônus extra
  
 **Painel de Rolagem** (ao lado das perícias no desktop, abaixo no mobile):
 - **Bônus** — valor fixo somado a cada rolagem enquanto a ficha estiver aberta. Útil para buffs temporários
@@ -86,6 +96,7 @@ Recursos, equipamentos, veículos e consumíveis do personagem.
 - **RD (Traje)** — presets rápidos: Comum (RD 0), Desenvolvido (RD 4) e Avançado (RD 8). Valor também editável manualmente
 - **Créditos Universais** — contador numérico livre
 - **Equipamentos** — tabela com Nome, Descrição, **Mercado** (lista: A — Aberto, R — Restrito, N/M — Negro/Militar), Dano, Alcance, **Módulos** (texto livre, ex.: "Acuidade, Alcance"), Preço, Quantidade e **Peso** (modificador de Iniciativa, formato `+N`/`-N`/`0`). Cada linha é editável diretamente; itens com dano válido alimentam automaticamente o painel de rolagem de arsenal na Aba Perícias
+- **Forja das Armas** — monta a arma em cinco passos (Classe, Perfil, Mecanismo, Tipo de Dano e Módulos) e envia para o Arsenal. Conferida com a edição D_M_2 do livro: classes Pequena (1d6), Uma Mão (1d8), **Duas Mãos (1d10)** e Escudo (1d4); **Arremesso** (+120 CDU, zona média, com desvantagem), **Versátil (CaC)** (com uma mão, ação menor para atacar com a arma secundária, em desvantagem) e os módulos de Grau II **Controle Remoto (+500 CDU)** e **Retorno (+200 CDU)**
 - **Veículos** — cards com Nome/Modelo/Mercado, categoria (Leve, Médio, Pesado, Aéreo), Casco (atual/máximo), Blindagem (RD), Manobra, 3 hexágonos de Lesões Críticas e Propriedades
 - **Consumíveis** — tabela com Nome, Função (Sobrevivência, Ofensiva ou Utilidade), Descrição e Quantidade ajustável por botões +/−
 ---
@@ -95,9 +106,12 @@ Recursos, equipamentos, veículos e consumíveis do personagem.
 Cards individuais para cada habilidade ou traço do personagem. Cada card contém:
  
 - Nome e tipo (Ordem, Ruína ou Adrenalina) — indicado por cor de borda
-- Descrição da Técnica
-- Refinamento
-Os cards iniciam em modo leitura. Clique em **✎ Editar** para modificar os campos — os dados são salvos automaticamente ao sair do campo. Clique em **✕ Remover** para excluir a habilidade.
+- Descrição da Técnica (nas habilidades compradas, inclui custo, duração e recarga)
+- Refinamento (com a etiqueta *adquirido* ou *não adquirido* nos Traços do Grimório)
+
+Traços e Refinamentos comprados com PD no cartão Desenvolvimento (aba Status) aparecem aqui automaticamente; os de Imitação levam a etiqueta *Imitação*. Também dá para criar habilidades à mão.
+
+Os cards iniciam em modo leitura. Clique em **✎ Editar** para modificar os campos — os dados são salvos automaticamente ao sair do campo. Clique em **✕ Remover** para excluir a habilidade (se ela foi comprada com PD, os PD são devolvidos).
  
 ---
  
