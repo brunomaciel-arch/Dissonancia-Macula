@@ -18,6 +18,11 @@ import { openForja } from './forja.js';
 import { initDesenvolvimento, renderDesenvolvimento, devolverPorHabilidade } from './desenvolvimento.js';
 import { calcProgressao, somarDadosBase } from './regras-dev.js';
 import {
+  initDoutrinasUI, renderDoutrinaBloco, modificadoresDeAtaque, dadosExtrasDeDano,
+  htmlChipAssinatura, htmlPainelAssinatura, assinaturaAberta, alternarAssinatura, rolarAssinatura, salvarCampoArma,
+} from './doutrinas-ui.js';
+import { doutrinaAtiva, bonusDeProficiencia } from './doutrinas.js';
+import {
   loadAllAgents, createAgent, deleteAgent,
   openAgent, getActiveAgent, setField,
   setAttr, stepAttr, setBmCur, setVidaCur,
@@ -185,6 +190,8 @@ function refreshAfterGrant() {
 export function activateTab(i) {
   $$('.tab').forEach(t   => t.classList.toggle('active',   Number(t.dataset.tab)   === i));
   $$('.tab-panel').forEach(p => p.classList.toggle('active', Number(p.dataset.panel) === i));
+  const agent = getActiveAgent();
+  if (i === 2 && agent) { populateTab2(agent); renderWeapons(agent); }
 }
 
 /* ════════════════════════════════════
@@ -395,6 +402,12 @@ function populateTab2(agent) {
   populateInitiativeWeaponSelect(agent);
   const initVal = $('#initiative-val');
   if (initVal) initVal.textContent = calcInitiativeMod(agent);
+  const initForm = $('.initiative-formula');
+  if (initForm) initForm.textContent = doutrinaAtiva(agent)?.id === 'agitacao'
+    ? '2d10 + INS + Peso da Arma (Agitação: −1 de penalidade, máx. +1)' : '2d10 + INS + Peso da Arma';
+
+  // Doutrina de Combate (Princípio, Manobra, Reações)
+  renderDoutrinaBloco(agent);
 }
 
 /** Popula o seletor de arma usado no cálculo de Iniciativa com as armas do Arsenal. */
@@ -484,14 +497,18 @@ export function renderWeapons(agent) {
     // Bônus de Progressão: +1 Dado de Dano base a cada 10 PD
     const dadosExtra = calcProgressao(agent).dadosDanoExtra;
     const danoEfetivo = somarDadosBase(item.damage, dadosExtra);
-    const danoTitulo = dadosExtra > 0
+    // Proficiência: +1 do tipo de dano físico (Cortante, Impacto, Perfurante, Balístico)
+    const prof = bonusDeProficiencia(agent, item);
+    const danoTitulo = (dadosExtra > 0
       ? `Dano da arma: ${item.damage} base +${dadosExtra} dado(s) de Progressão + atributo + bônus extra`
-      : 'Dano da arma + atributo + bônus extra';
+      : 'Dano da arma + atributo + bônus extra')
+      + (prof ? ` + ${prof.valor} (${prof.tipo}, proficiente: ${prof.formas.join(', ')})` : ' · sem Proficiência: sem o +1 do tipo');
 
     row.innerHTML = `
       <div class="weapon-head">
         <span class="weapon-name">${esc(item.name || '—')}</span>
         <select class="weapon-attr-select" title="Atributo da arma (vale para Ataque e Dano)">${attrOptions(attr)}</select>
+        ${htmlChipAssinatura(agent, item)}
       </div>
       <div class="weapon-line weapon-line--attack">
         <span class="weapon-damage weapon-tag" title="Ataque: 2d10 + atributo + bônus extra"><small>ATQ</small> 2d10</span>
@@ -500,12 +517,14 @@ export function renderWeapons(agent) {
         <button class="weapon-roll-btn weapon-attack-btn" title="Rolar ataque">🎲</button>
       </div>
       <div class="weapon-line weapon-line--damage">
-        <span class="weapon-damage weapon-tag" title="${esc(danoTitulo)}"><small>DANO</small> ${esc(danoEfetivo)}</span>
+        <span class="weapon-damage weapon-tag" title="${esc(danoTitulo)}"><small>DANO</small> ${esc(danoEfetivo)}${prof ? `<small class="weapon-prof">+${prof.valor}</small>` : ''}</span>
         <input class="weapon-bonus-input weapon-damage-bonus" type="number" value="${item.weaponBonus ?? 0}"
                title="Bônus extra do dano" placeholder="+0" />
         <button class="weapon-roll-btn weapon-damage-btn" title="Rolar dano">🎲</button>
       </div>
+      ${assinaturaAberta() === item.id ? `<div class="weapon-sig">${htmlPainelAssinatura(agent, item)}</div>` : ''}
     `;
+    if (assinaturaAberta() === item.id) row.classList.add('weapon-row--sig');
 
     const attrSel = row.querySelector('.weapon-attr-select');
     const atkInp  = row.querySelector('.weapon-attack-bonus');
@@ -523,14 +542,30 @@ export function renderWeapons(agent) {
     // Rolar ataque: 2d10 + atributo + bônus extra
     atkBtn.addEventListener('click', () => {
       const bonus = parseInt(atkInp.value, 10) || 0;
-      rollAttack(item.name || 'Arma', attrValue(), attrSel.value.toUpperCase(), bonus);
+      // Doutrina: Instinto de Sobrevivência (+1) e Comprometimento (+2, gasto neste ataque)
+      rollAttack(item.name || 'Arma', attrValue(), attrSel.value.toUpperCase(), bonus,
+                 { extras: modificadoresDeAtaque(getActiveAgent(), { consumir: true }) });
     });
 
     // Rolar dano: dano da arma + atributo + bônus extra
     dmgBtn.addEventListener('click', () => {
       const bonus = parseInt(dmgInp.value, 10) || 0;
-      rollWeapon(`${item.name || 'Arma'} — Dano`, danoEfetivo, attrValue(), attrSel.value.toUpperCase(), bonus);
+      const extra = dadosExtrasDeDano(getActiveAgent(), { consumir: true });   // Comprometimento: +1d4
+      const profAgora = bonusDeProficiencia(getActiveAgent(), item);
+      rollWeapon(`${item.name || 'Arma'} — Dano`, extra ? `${danoEfetivo}${extra.expr}` : danoEfetivo, attrValue(), attrSel.value.toUpperCase(), bonus, {
+        nota: extra ? 'Comprometimento: +1d4 no dano.' : '',
+        extras: profAgora ? [{ rotulo: `Proficiência (${profAgora.tipo})`, curto: profAgora.tipo, valor: profAgora.valor }] : [],
+      });
     });
+
+    // Assinatura de Perfil: abrir o painel, rolar e ajustar os dados da arma
+    row.querySelector('[data-sig]')?.addEventListener('click', () => { alternarAssinatura(item.id); renderWeapons(getActiveAgent()); });
+    row.querySelectorAll('[data-sig-rolar]').forEach(b => b.addEventListener('click', () =>
+      rolarAssinatura(getActiveAgent(), item, b.dataset.sigRolar, { dano: danoEfetivo })));
+    row.querySelectorAll('[data-sig-campo]').forEach(sel => sel.addEventListener('change', () => {
+      salvarCampoArma(getActiveAgent(), item.id, sel.dataset.sigCampo, sel.value);
+      renderWeapons(getActiveAgent());
+    }));
 
     list.appendChild(row);
   });
@@ -1093,6 +1128,8 @@ export function bindSheetEvents() {
 
   // Desenvolvimento: gasto de PD, Potencial Latente, distribuição inicial e Bônus de Progressão
   initDesenvolvimento({ toast: showToast, onChange: refreshAfterDev });
+  // Doutrinas de Combate e Assinaturas de Perfil (aba Perícias)
+  initDoutrinasUI({ toast: showToast, onChange: refreshAfterDev });
 
   // Tabs
   $$('.tab').forEach(t => t.addEventListener('click', () => activateTab(Number(t.dataset.tab))));
@@ -1132,6 +1169,8 @@ export function bindSheetEvents() {
       if (field==='vidaCur'||field==='vidaMax') { updateVidaBar(agent); updateSummary(agent); }
       if (field==='bmCur')  { setBmCur(val); updateBmBar(agent); updateSummary(agent); }
       if (field==='name')   { $('#sheet-agent-name').textContent = val||'—'; }
+      // Forma muda a Proficiência (Assinaturas) e as linhas de compra de Forma
+      if (field==='formaPrimaria'||field==='formaSecundaria') { renderDesenvolvimento(agent); renderWeapons(agent); }
       if (field==='title')  { $('#sheet-agent-title').textContent= val||'—'; }
     });
   });
@@ -1254,6 +1293,7 @@ export function bindSheetEvents() {
     btn.addEventListener('click', () => {
       setField('charType', btn.dataset.type);
       $$('.char-type-option').forEach(b => b.classList.toggle('active', b === btn));
+      renderDesenvolvimento(getActiveAgent());   // Imitação do Grimório e Instinto do Ardil dependem do Tipo
     });
   });
 

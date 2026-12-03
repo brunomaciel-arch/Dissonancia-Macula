@@ -2,7 +2,8 @@
    DISSONÂNCIA & MÁCULA — state.js  (v2)
    ══════════════════════════════════════════════════════ */
 
-import { pdGastos, pdDisponiveis, calcProgressao, contarCompras, plLegado, PD_ACUMULADO_MAX } from './regras-dev.js';
+import { pdGastos, pdDisponiveis, calcProgressao, contarCompras, plLegado, PD_ACUMULADO_MAX, pdMinimo } from './regras-dev.js';
+import { doutrinasAdquiridas, doutrina, pesoNaIniciativa, PROFICIENCIA_FORMA, temProficienciaDaForma, temRefinoDaForma } from './doutrinas.js';
 
 const STORAGE_KEY = 'limiar_agents';
 
@@ -59,6 +60,7 @@ function createDefaultAgent(name = 'Novo Personagem', title = '') {
     devLog:             [],  // compras de PD: [{ id, tipo, custo, n?, vida?, attrs?, ts }]
     distribInicial:     false, // distribuição inicial 4/3/2/2/1 já aplicada (pág. 17)
     progUsos:           {},  // usos já gastos dos Bônus de Progressão: { b3: 1, … }
+    doutrinaAtiva:      '',  // 'agitacao' | 'serenidade' | 'ardil' (só uma ativa por vez)
 
     // Aba 2 — Histórico de rolagens (persistido)
     rollHistory: [],         // [{ skill, d1, d2, mod, total, ts }]
@@ -82,7 +84,7 @@ function createDefaultAgent(name = 'Novo Personagem', title = '') {
 }
 
 function createEquipmentItem() {
-  return { id: generateId(), name: '', description: '', market: '', damage: '', range: '', price: '', qty: 1, weaponAttr: 'fis', weaponBonus: 0, attackBonus: 0, weaponWeight: '+0', modules: '' };
+  return { id: generateId(), name: '', description: '', market: '', damage: '', range: '', price: '', qty: 1, weaponAttr: 'fis', weaponBonus: 0, attackBonus: 0, weaponWeight: '+0', modules: '', profAuto: true };
 }
 
 function createVehicleItem() {
@@ -113,6 +115,9 @@ function generateId() {
   return `agent_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
 }
 
+/** Descrição gerada pela Forja: "Uma Mão · Lâmina · Corpo-a-corpo · Cortante. …" */
+const FORJA_DESC = /^[^·]+·\s*(Lâmina|Haste|Maça|Punho|Flexível|Cano|Arco|Defesa)\s*·[^·]+·/;
+
 function mergeWithDefaults(agent) {
   const defaults = createDefaultAgent();
   const merged   = { ...defaults, ...agent };
@@ -121,6 +126,12 @@ function mergeWithDefaults(agent) {
   merged.equipment  = Array.isArray(agent.equipment)
     ? agent.equipment.map(e => {
         const item = { weaponAttr: 'fis', weaponBonus: 0, attackBonus: 0, weaponWeight: '+0', modules: '', ...e };
+        // +1 do tipo de dano agora é automático pela Proficiência da Forma. Armas da Forja antiga
+        // guardavam esse +1 no bônus manual: retira uma única vez para não somar duas vezes.
+        if (item.profAuto !== true) {
+          if (item.weaponBonus === 1 && FORJA_DESC.test(item.description || '')) item.weaponBonus = 0;
+          item.profAuto = true;
+        }
         item.weaponWeight = normalizeWeaponWeight(item.weaponWeight);
         // Mercado: variações conhecidas ("a", "Aberto"…) viram o código; texto desconhecido é preservado
         item.market = normalizeMarket(item.market) || String(item.market ?? '');
@@ -161,7 +172,9 @@ function mergeWithDefaults(agent) {
   merged.progUsos = (agent.progUsos && typeof agent.progUsos === 'object' && !Array.isArray(agent.progUsos)) ? agent.progUsos : {};
   merged.distribInicial = agent.distribInicial === true;
   // Fichas antigas: o PD acumulado nunca pode ser menor que o que já foi gasto em Potencial Latente
-  merged.devDesenvolvimento = Math.max(Math.min(merged.devDesenvolvimento || 0, PD_ACUMULADO_MAX), pdGastos(merged));
+  merged.devDesenvolvimento = Math.max(Math.min(merged.devDesenvolvimento || 0, PD_ACUMULADO_MAX), pdMinimo(merged));
+  // Doutrina ativa: só vale se o personagem a possui
+  if (typeof merged.doutrinaAtiva !== 'string' || !doutrinasAdquiridas(merged).some(d => d.id === merged.doutrinaAtiva)) merged.doutrinaAtiva = '';
   if (merged.rdTier             === undefined) merged.rdTier             = 'comum';
   // migração: campo único 'forma' (ou legado 'focus') vira formaPrimaria
   if (!merged.formaPrimaria && (agent.forma || agent.focus)) {
@@ -241,7 +254,8 @@ export function calcInitiativeMod(agent) {
   const weapon = (agent.equipment || []).find(e => e.id === agent.initiativeWeaponId);
   // O Peso é o modificador de Iniciativa da tabela de armas (Desarmado +1, Leve +0,
   // Médio −1, Pesado −2): já traz o sinal, então é SOMADO. Subtraí-lo inverteria o sinal.
-  return agent.attrs.ins + parseWeaponWeight(weapon?.weaponWeight);
+  // Doutrina da Agitação (Aposta de Ruptura): reduz a penalidade de Peso em 1, máximo +1
+  return agent.attrs.ins + pesoNaIniciativa(agent, parseWeaponWeight(weapon?.weaponWeight));
 }
 
 /**
@@ -570,6 +584,12 @@ export function sanitizeGrant(kind, p = {}) {
       market: normalizeMarket(p.market), damage: _str(p.damage, 60), range: _str(p.range, 60),
       modules: _str(p.modules, 200),
       price: _str(p.price, 40), qty: _int(p.qty, 1), weaponWeight: normalizeWeaponWeight(p.weaponWeight),
+      // dados da Forja (Assinaturas / Proficiência) e atributo da arma — só valores conhecidos
+      ...(['Lâmina','Haste','Maça','Punho','Flexível','Cano','Arco','Defesa'].includes(p.profile) ? { profile: p.profile } : {}),
+      ...(['peq','uma','duas','esc'].includes(p.weaponClass) ? { weaponClass: p.weaponClass } : {}),
+      ...(['cac','mec','bal'].includes(p.mechanism) ? { mechanism: p.mechanism } : {}),
+      ...(['Cortante','Perfurante','Impacto','Balístico'].includes(p.damageType) ? { damageType: p.damageType } : {}),
+      ...(['fis','ins','raz','pre','prs'].includes(p.weaponAttr) ? { weaponAttr: p.weaponAttr } : {}),
     }};
   }
   if (kind === 'consumable') {
@@ -698,8 +718,20 @@ export function exportAgentTxt(id) {
     pad('PD gastos',           pdGastos(agent)),
     pad('PD disponíveis',      pdDisponiveis(agent)),
     pad('Potencial Latente',   `${agent.devPotencial ?? 0} / 10`),
-    pad('Traços / Refinamentos / Formas', (() => { const c = contarCompras(agent.devLog); return `${1 + c.traco} / ${c.refTraco} / ${c.refForma}`; })()),
+    pad('Traços / Refinamentos', (() => { const c = contarCompras(agent.devLog); return `${1 + c.traco} / ${c.refTraco}`; })()),
   );
+  {
+    const fs = [agent.formaPrimaria, agent.formaSecundaria].filter(Boolean);
+    fs.forEach(f => L(pad(`Forma ${f}`, [temProficienciaDaForma(agent, f) ? 'Proficiência' : '', temRefinoDaForma(agent, f) ? 'Refinamento' : ''].filter(Boolean).join(' + ') || '—')));
+    const ds = doutrinasAdquiridas(agent);
+    if (ds.length) {
+      L('', '  Doutrinas:');
+      ds.forEach(d => {
+        const D = doutrina(d.id);
+        L(`    ${agent.doutrinaAtiva === d.id ? '►' : '·'} ${D.nome}${d.refinada ? ' (+ Refinamento)' : ''}${agent.doutrinaAtiva === d.id ? '  [ATIVA]' : ''}`);
+      });
+    }
+  }
   {
     const pr = calcProgressao(agent);
     L(

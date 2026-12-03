@@ -5,7 +5,13 @@
    · pág. 17     Distribuição inicial de valores nos atributos
    · pág. 20     Vida inicial (10 + Físico)
    · pág. 46     Bônus de Progressão
+   (D_M_3: Doutrinas e Proficiência/Refinamento de Forma ficam em doutrinas.js)
 ════════════════════════════════════════════════════════ */
+
+import {
+  doutrinasAdquiridas, proximaDoutrina, pdMinimoDoutrinas, formasElegiveis,
+  temProficienciaDaForma, temRefinoDaForma, CUSTO_PROF_FORMA, CUSTO_REF_DOUTRINA,
+} from './doutrinas.js';
 
 export const ATTR_KEYS  = ['raz', 'ins', 'pre', 'prs', 'fis'];
 export const ATTR_NAMES = { raz: 'Razão', ins: 'Instinto', pre: 'Precisão', prs: 'Presença', fis: 'Físico' };
@@ -81,7 +87,7 @@ export const TIPOS_COMPRA = {
 
 /** Quantidade de compras por tipo no histórico (devLog). */
 export function contarCompras(log) {
-  const c = { tracoInicial: 0, traco: 0, refTraco: 0, refForma: 0, pl: 0 };
+  const c = { tracoInicial: 0, traco: 0, refTraco: 0, refForma: 0, formaProf: 0, formaRef: 0, doutrina: 0, refDoutrina: 0, pl: 0 };
   for (const e of (log || [])) if (e && c[e.tipo] !== undefined) c[e.tipo]++;
   return c;
 }
@@ -135,9 +141,56 @@ export function opcoesDeGasto(agente) {
     traco:    mk(CUSTO_TRACO,     tracos,        TRACOS_MAX,  `Máximo de ${TRACOS_MAX} Traços`),
     refTraco,
     elegiveisRefino: semRefino,
-    refForma: mk(CUSTO_REF_FORMA, c.refForma,    FORMAS_MAX,  `Máximo de ${FORMAS_MAX} Formas`),
     pl:       mk(custoPotencialLatente(plFeitos + 1), plFeitos, PL_MAX, `Máximo de ${PL_MAX} aumentos`),
+    doutrina: opcaoDoutrina(agente, disp),
+    refDoutrina: opcaoRefDoutrina(agente, disp),
+    formas: opcoesDeForma(agente, disp),
   };
+}
+
+/** Primeira Doutrina (grátis, liberada com 3 PD) ou Segunda (2 PD, liberada com 14 PD). */
+function opcaoDoutrina(agente, disp) {
+  const prox = proximaDoutrina(agente);
+  if (!prox.posicao) return { ...prox, custo: 0, usado: 2, limite: 2 };
+  const acum = agente.devDesenvolvimento || 0;
+  let ok = true, motivo = '';
+  if (acum < prox.liberaEm)    { ok = false; motivo = `Libera com ${prox.liberaEm} PD acumulados (faltam ${prox.liberaEm - acum})`; }
+  else if (disp < prox.custo)  { ok = false; motivo = `Faltam ${prox.custo - disp} PD`; }
+  return { ...prox, usado: prox.posicao - 1, limite: 2, ok, motivo };
+}
+
+/** Refinamento de Doutrina: 1 PD, um por Doutrina adquirida. */
+function opcaoRefDoutrina(agente, disp) {
+  const ds = doutrinasAdquiridas(agente);
+  const sem = ds.filter(d => !d.refinada).length;
+  let ok = true, motivo = '';
+  if (!ds.length)            { ok = false; motivo = 'Adquira uma Doutrina antes'; }
+  else if (!sem)             { ok = false; motivo = 'Todas as suas Doutrinas já têm Refinamento'; }
+  else if (disp < CUSTO_REF_DOUTRINA) { ok = false; motivo = `Faltam ${CUSTO_REF_DOUTRINA - disp} PD`; }
+  return { custo: CUSTO_REF_DOUTRINA, usado: ds.length - sem, limite: ds.length, ok, motivo };
+}
+
+/** Proficiência e Refinamento de cada Forma da ficha (1 PD cada; a Segunda Forma libera com 10 PD). */
+function opcoesDeForma(agente, disp) {
+  return formasElegiveis(agente).map(f => {
+    const item = (comprado, rot) => {
+      let ok = true, motivo = '';
+      if (comprado)               { ok = false; motivo = `${rot} já adquirido`; }
+      else if (!f.liberada)       { ok = false; motivo = 'A Segunda Forma libera com 10 PD acumulados'; }
+      else if (disp < CUSTO_PROF_FORMA) { ok = false; motivo = `Faltam ${CUSTO_PROF_FORMA - disp} PD`; }
+      return { custo: CUSTO_PROF_FORMA, ok, motivo, comprado };
+    };
+    return {
+      ...f,
+      prof: item(temProficienciaDaForma(agente, f.forma), 'Proficiência'),
+      ref:  item(temRefinoDaForma(agente, f.forma), 'Refinamento'),
+    };
+  });
+}
+
+/** PD acumulado mínimo: o que já foi gasto e os marcos das Doutrinas adquiridas. */
+export function pdMinimo(agente) {
+  return Math.max(pdGastos(agente), pdMinimoDoutrinas(agente));
 }
 
 /* ───────── pág. 46 — Bônus de Progressão ───────── */
@@ -147,10 +200,10 @@ export function opcoesDeGasto(agente) {
  */
 export const BONUS_PROGRESSAO = [
   { id: 'b0',  pd: 0,  texto: 'Nenhum bônus aplicável' },
-  { id: 'b3',  pd: 3,  texto: 'Rerrola até 2 dados de dano com valor "1"',                       usos: 2, por: 'sessão' },
+  { id: 'b3',  pd: 3,  texto: 'Rerrola até 2 dados de dano com valor "1"',                       usos: 2, por: 'sessão', extra: 'Ganha a Primeira Escola de Doutrina' },
   { id: 'b6',  pd: 6,  texto: 'Reduz a movimentação entre Zonas em 1 FA',                        usos: 2, por: 'sessão', fa: 1 },
-  { id: 'b10', pd: 10, texto: 'Aprende Segunda Forma' },
-  { id: 'b14', pd: 14, texto: 'Não gera Fonte de Dissonância ao obter Atrito',                   usos: 1, por: 'cena' },
+  { id: 'b10', pd: 10, texto: 'Aquisição da Segunda Forma' },
+  { id: 'b14', pd: 14, texto: 'Não gera Fonte de Dissonância ao obter Atrito',                   usos: 1, por: 'cena', extra: 'Aquisição da Segunda Escola de Doutrina' },
   { id: 'b20', pd: 20, texto: 'Ignora metade da RD da entidade alvo',                            usos: 2, por: 'sessão', fa: 1 },
   { id: 'b30', pd: 30, texto: 'Causa dano máximo automaticamente em ataque bem-sucedido',        usos: 1, por: 'sessão' },
 ];

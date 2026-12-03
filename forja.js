@@ -1,6 +1,6 @@
 /* ══════════════════════════════════════════════════════
    DISSONÂNCIA & MÁCULA — forja.js
-   Forja das Armas (Arsenal e Módulos, pp. 25–27 do livro; conferida com a edição D_M_2).
+   Forja das Armas (Arsenal e Módulos, pp. 25–27 do livro; conferida com a edição D_M_3).
    Montagem em cinco passos, sorteio, caderno local e saída pronta
    para o Arsenal da ficha (jogador) ou para a concessão (mestre).
    API: openForja({ mode, onUse, useLabel, toast })
@@ -44,7 +44,7 @@ const TR = {
 /* f: c = só corpo-a-corpo · d = só disparo · a = qualquer */
 const MD = [
   { i: 'acu', n: 'Acuidade', g: 1, p: 60, f: 'c', d: 'Usa Precisão no lugar de Físico, no acerto e no dano.' },
-  { i: 'arr', n: 'Arremesso', g: 1, p: 120, f: 'c', d: 'Arremessa a arma até zona média, com desvantagem, usando o mesmo modificador de ataque.' },
+  { i: 'arr', n: 'Arremesso', g: 1, p: 120, f: 'c', d: 'Arremessa a arma até zona média, sem desvantagem, usando Físico ou Precisão como modificador de ataque.' },
   { i: 'alc', n: 'Alcance', g: 1, p: 80, f: 'c', d: 'Ataca até zona curta, sem desvantagem.' },
   { i: 'alm', n: 'Alcance Médio', g: 1, p: 120, f: 'a', d: 'Ataca até zona média, sem desvantagem.' },
   { i: 'cex', n: 'Carga Expandida', g: 1, p: 120, f: 'd', d: '+2 Cargas.' },
@@ -140,7 +140,7 @@ function info() {
     ['Ataque com', at + (has('acu') ? ' (Acuidade)' : '')],
     ['Dano', `${c.d} + ${at}${S.prof ? ' + 1 (' + S.tp + ')' : ''}`],
     ['Dado médio', f1(c.a) + ' (+1 do tipo, com proficiência)'],
-    ['Alcance', r + (has('arr') ? ' · arremesso: Média (desvantagem)' : '') + (has('crm') ? ' · controle remoto: Média' : '')],
+    ['Alcance', r + (has('arr') ? ' · arremesso: Média (Físico ou Precisão)' : '') + (has('crm') ? ' · controle remoto: Média' : '')],
     ['Iniciativa', `Peso ${pw > 0 ? '+' : ''}${pw} (${peso()})`],
     ['Mãos', mao],
     ['Vagas', `${used()} / ${c.v}`],
@@ -175,7 +175,8 @@ function info() {
     name: (S.nm || 'Arma sem nome').slice(0, 80), description: desc.slice(0, 500), market: LV[g],
     damage: c.d, range: (r + (has('arr') ? ' (arremesso: Média)' : '') + (has('crm') ? ' (controle remoto: Média)' : '')).slice(0, 60),
     modules: modl.join(', ').slice(0, 200), price: p + ' CDU', qty: 1,
-    weaponWeight: (pw >= 0 ? '+' : '') + pw, weaponAttr: at === 'Precisão' ? 'pre' : 'fis', weaponBonus: S.prof ? 1 : 0, attackBonus: 0,
+    weaponWeight: (pw >= 0 ? '+' : '') + pw, weaponAttr: at === 'Precisão' ? 'pre' : 'fis', weaponBonus: 0, attackBonus: 0, profAuto: true,   // +1 do tipo: automático na ficha (Proficiência da Forma)
+    profile: S.pf, weaponClass: S.cl, mechanism: PF[S.pf].m, damageType: S.tp,
   };
   return { rows, mods, nt, g, p, lv: LVN[g], item };
 }
@@ -283,7 +284,7 @@ function drawForge() {
   if (has('tra')) h += `<div class="fj-sub">Modo B (dado ${c.bd}) · Mecanismo:<div class="fj-r" style="--w:170px">` + K(MC).map(k => B('mb', k, `<b>${MC[k].n}</b><i>+${MC[k].p} CDU</i>`, S.mb === k)).join('') + '</div><div style="margin-top:6px">Tipo de Dano:</div><div class="fj-r" style="--w:140px">' + MC[S.mb].t.map(t => B('tb', t, `<b>${t}</b>`, S.tb === t)).join('') + '</div></div>';
   h += `</div><aside class="fj-card"><input class="field-input" id="fj-nm" value="${esc(S.nm)}" maxlength="80" aria-label="Nome da arma">
     <p style="margin:8px 0"><span class="fj-lv l${f.g}">${f.lv}</span> <small>${cn(S.cl)} · ${S.pf} · ${mech().n} · ${S.tp}</small></p>
-    <label style="font-size:12px"><input type="checkbox" data-f="prof"${S.prof ? ' checked' : ''}> Tenho proficiência (+1 do tipo no dano)</label>
+    <label style="font-size:12px"><input type="checkbox" data-f="prof"${S.prof ? ' checked' : ''}> Tenho proficiência (+1 do tipo no dano; na ficha é automático pela Forma)</label>
     <table>${f.rows.map(r => `<tr><th>${r[0]}</th><td>${esc(r[1])}</td></tr>`).join('')}</table>
     <ul>${f.mods.map(m => `<li>${esc(m)}</li>`).join('')}</ul>${f.nt.map(n => `<div class="fj-nn">${n}</div>`).join('')}</aside></div>`;
   return h;

@@ -13,6 +13,7 @@ const elMod     = () => document.getElementById('roll-mod');
 const elTotal   = () => document.getElementById('roll-total');
 const elQuality = () => document.getElementById('roll-quality');
 const elDice    = () => document.getElementById('roll-result-dice');
+const elNote    = () => document.getElementById('roll-note');
 
 let _rolling = false;
 
@@ -20,8 +21,15 @@ function rand(min, max) {
   return Math.floor(Math.random() * (max - min + 1)) + min;
 }
 
-function qualityLabel(d1, d2, total) {
+/**
+ * Qualidade da rolagem. `axiomaExpandido` (Assinatura do Arco — Tensão Crítica):
+ * em Fluidez, um dado 10 e outro 9 também contam como Axioma.
+ */
+function qualityLabel(d1, d2, total, { axiomaExpandido = false } = {}) {
   if (d1 === 10 && d2 === 10) return { label: '✦ Axioma',  cls: 'axioma'  };
+  if (axiomaExpandido && total % 2 === 0 && Math.min(d1, d2) === 9 && Math.max(d1, d2) === 10) {
+    return { label: '✦ Axioma', cls: 'axioma' };
+  }
   if (d1 === 1  && d2 === 1)  return { label: '✖ Absurdo', cls: 'absurdo' };
   if (total % 2 === 0)        return { label: '~ Fluidez', cls: 'fluidez' };
   return                             { label: '~ Atrito',  cls: 'atrito'  };
@@ -39,13 +47,16 @@ function getBonusValue() {
   return parseInt(document.getElementById('roll-bonus-input')?.value ?? '0', 10) || 0;
 }
 
-function showResult(skillLabel, d1, d2, modStr, total, diceHtml) {
-  const q = qualityLabel(d1, d2, total);
+function showResult(skillLabel, d1, d2, modStr, total, diceHtml, opts = {}) {
+  const q = qualityLabel(d1, d2, total, opts);
+  const nota = typeof opts.nota === 'function' ? opts.nota(q) : (opts.nota || '');
+  if (elNote()) { elNote().textContent = nota; elNote().hidden = !nota; }
   if (elSkill())   elSkill().textContent   = skillLabel.toUpperCase();
   if (elTotal())   { elTotal().textContent = total; elTotal().style.color = totalColor(total); }
   if (elQuality()) { elQuality().textContent = q.label; elQuality().className = `roll-result__quality ${q.cls}`; }
   if (elDice() && diceHtml) elDice().innerHTML = diceHtml;
   if (elMod())  elMod().textContent = modStr;
+  return { q, nota };
 }
 
 function buildModStr(mod, bonus) {
@@ -55,19 +66,23 @@ function buildModStr(mod, bonus) {
   return `${m} ${b}`;
 }
 
-/* ══ ROLAGEM DE PERÍCIA ══ */
-export function rollSkill(skillName, formula) {
+/* ══ ROLAGEM 2d10 COMUM (perícias e ataques) ══
+   extras: [{ rotulo, valor }] — modificadores de Doutrina, mostrados à parte.
+   nota: texto (ou função da qualidade) exibido sob o resultado e enviado ao Discord. */
+function sgn(n) { return n >= 0 ? `+${n}` : `${n}`; }
+
+function rolar2d10({ rotulo, base, baseRotulo, extras = [], nota = '', axiomaExpandido = false, flags = {} }) {
   if (_rolling) return;
   _rolling = true;
 
-  const agent  = getActiveAgent();
-  const mod    = agent ? calcSkillMod(agent, formula) : 0;
-  const bonus  = getBonusValue();
-  const modStr = buildModStr(mod, bonus);
+  const panelBonus = getBonusValue();
+  const somaExtras = extras.reduce((n, e) => n + (e.valor || 0), 0);
+  const mod        = base + somaExtras;
 
-  if (elSkill())   elSkill().textContent   = skillName.toUpperCase();
+  if (elSkill())   elSkill().textContent   = rotulo.toUpperCase();
   if (elQuality()) { elQuality().textContent = ''; elQuality().className = 'roll-result__quality'; }
   if (elTotal())   { elTotal().textContent = '?';  elTotal().style.color = ''; }
+  if (elNote())    { elNote().textContent = ''; elNote().hidden = true; }
 
   const FRAMES = 10, MS = 55;
   let f = 0;
@@ -75,29 +90,41 @@ export function rollSkill(skillName, formula) {
     if (elD1()) elD1().textContent = rand(1, 10);
     if (elD2()) elD2().textContent = rand(1, 10);
     f++;
-    if (f >= FRAMES) {
-      clearInterval(ticker);
-      const d1    = rand(1, 10);
-      const d2    = rand(1, 10);
-      const total = d1 + d2 + mod + bonus;
+    if (f < FRAMES) return;
+    clearInterval(ticker);
+    const d1    = rand(1, 10);
+    const d2    = rand(1, 10);
+    const total = d1 + d2 + mod + panelBonus;
 
-      const diceHtml = `
-        <span class="roll-die">${d1}</span>
-        <span class="roll-sep">+</span>
-        <span class="roll-die">${d2}</span>
-        <span class="roll-sep">+</span>
-        <span class="roll-mod">${modStr}</span>`;
+    let diceHtml = `
+      <span class="roll-die">${d1}</span>
+      <span class="roll-sep">+</span>
+      <span class="roll-die">${d2}</span>
+      <span class="roll-sep">+</span>
+      <span class="roll-mod">${baseRotulo ? `${baseRotulo} ` : ''}${sgn(base)}</span>`;
+    extras.forEach(e => { if (e.valor) diceHtml += `<span class="roll-sep">+</span><span class="roll-mod${e.rotulo === 'Bônus' ? '' : ' roll-mod--dout'}" title="${e.rotulo} ${sgn(e.valor)}">${e.curto ?? e.rotulo} ${sgn(e.valor)}</span>`; });
+    if (panelBonus !== 0) diceHtml += `<span class="roll-sep">+</span><span class="roll-mod">${sgn(panelBonus)}</span>`;
 
-      showResult(skillName, d1, d2, modStr, total, diceHtml);
+    const { q, nota: notaFinal } = showResult(rotulo, d1, d2, buildModStr(mod, panelBonus), total, diceHtml, { nota, axiomaExpandido });
 
-      const entry = { skill: skillName, d1, d2, mod, bonus, total, ts: Date.now() };
-      pushRollHistory(entry);
-      populateRollHistory(getActiveAgent());
-      sendRoll(skillName, d1, d2, mod, bonus, total, false);
+    const entry = { skill: rotulo, d1, d2, mod, bonus: panelBonus, total, ts: Date.now(), ...flags };
+    pushRollHistory(entry);
+    populateRollHistory(getActiveAgent());
+    sendRoll(rotulo, d1, d2, mod, panelBonus, total, false, null, false,
+             { qualidade: q.label, nota: notaFinal, mods: extras.filter(e => e.valor) });
 
-      _rolling = false;
-    }
+    _rolling = false;
   }, MS);
+}
+
+/* ══ ROLAGEM DE PERÍCIA ══ */
+export function rollSkill(skillName, formula, opts = {}) {
+  const agent = getActiveAgent();
+  rolar2d10({
+    rotulo: opts.rotulo || skillName,
+    base: agent ? calcSkillMod(agent, formula) : 0,
+    extras: opts.extras || [], nota: opts.nota || '',
+  });
 }
 
 /* ══ DADO LIVRE ══ */
@@ -176,7 +203,7 @@ export function rollFree(expr) {
 }
 
 /* ══ ROLAGEM DE ARMA/ITEM ══ */
-export function rollWeapon(itemName, damageExpr, attrValue, attrName, extraBonus) {
+export function rollWeapon(itemName, damageExpr, attrValue, attrName, extraBonus, opts = {}) {
   if (_rolling) return;
 
   const parsed = parseExpression(damageExpr);
@@ -194,7 +221,8 @@ export function rollWeapon(itemName, damageExpr, attrValue, attrName, extraBonus
       total += r * sign;
     }
   }
-  total += parsed.bonus + attrValue + extraBonus;
+  const extras = (opts.extras || []).filter(e => e.valor);   // ex.: Proficiência (+1 do tipo)
+  total += parsed.bonus + (opts.semAtributo ? 0 : attrValue) + extraBonus + extras.reduce((n, e) => n + e.valor, 0);
 
   const d1 = results[0]?.value ?? 1;
   const d2 = results[1]?.value ?? d1;
@@ -204,7 +232,7 @@ export function rollWeapon(itemName, damageExpr, attrValue, attrName, extraBonus
     `${d.sign < 0 ? '-' : ''}${d.count}d${d.sides}`
   ).join('+') +
     (parsed.bonus !== 0 ? (parsed.bonus > 0 ? `+${parsed.bonus}` : parsed.bonus) : '') +
-    `+${attrName}(${attrValue})` +
+    (opts.semAtributo ? '' : `+${attrName}(${attrValue})`) +
     (extraBonus !== 0 ? (extraBonus > 0 ? `+${extraBonus}` : extraBonus) : '');
 
   let diceHtml = '';
@@ -213,67 +241,33 @@ export function rollWeapon(itemName, damageExpr, attrValue, attrName, extraBonus
     diceHtml += `<span class="roll-die">${r.value}</span>`;
   });
   if (results.length > 8) diceHtml += '<span class="roll-sep">···</span>';
-  diceHtml += `<span class="roll-sep">+</span><span class="roll-mod">${attrName} ${attrValue > 0 ? '+'+attrValue : attrValue}</span>`;
+  if (!opts.semAtributo) diceHtml += `<span class="roll-sep">+</span><span class="roll-mod">${attrName} ${attrValue > 0 ? '+'+attrValue : attrValue}</span>`;
   if (extraBonus !== 0) diceHtml += `<span class="roll-sep">+</span><span class="roll-mod">${extraBonus > 0 ? '+'+extraBonus : extraBonus}</span>`;
+  extras.forEach(e => { diceHtml += `<span class="roll-sep">+</span><span class="roll-mod roll-mod--dout" title="${e.rotulo}">${e.curto ?? e.rotulo} ${e.valor > 0 ? '+' + e.valor : e.valor}</span>`; });
 
-  showResult(itemName, d1, d2, '', total, diceHtml);
+  const { nota } = showResult(itemName, d1, d2, '', total, diceHtml, { nota: opts.nota || '' });
 
   const entry = { skill: itemName, weapon: true, total, ts: Date.now() };
   pushRollHistory(entry);
   populateRollHistory(getActiveAgent());
   // Passa allDice e isWeapon=true para o webhook exibir apenas os dados reais
-  sendRoll(itemName, d1, d2, attrValue, extraBonus, total, false, results, true);
+  sendRoll(itemName, d1, d2, opts.semAtributo ? 0 : attrValue, extraBonus, total, false, results, true, { nota, mods: extras });
 
   _rolling = false;
 }
 
 /* ══ ROLAGEM DE ATAQUE DA ARMA ══
    2d10 + atributo escolhido + bônus extra (+ Bônus do painel, como nas perícias).
-   Usa as mesmas qualidades de rolagem das perícias (Axioma, Absurdo, Fluidez, Atrito). */
-export function rollAttack(itemName, attrValue, attrName, extraBonus) {
-  if (_rolling) return;
-  _rolling = true;
-
-  const label      = `${itemName} — Ataque`;
-  const panelBonus = getBonusValue();
-  const mod        = attrValue + extraBonus;
-
-  if (elSkill())   elSkill().textContent   = label.toUpperCase();
-  if (elQuality()) { elQuality().textContent = ''; elQuality().className = 'roll-result__quality'; }
-  if (elTotal())   { elTotal().textContent = '?';  elTotal().style.color = ''; }
-
-  const FRAMES = 10, MS = 55;
-  let f = 0;
-  const ticker = setInterval(() => {
-    if (elD1()) elD1().textContent = rand(1, 10);
-    if (elD2()) elD2().textContent = rand(1, 10);
-    f++;
-    if (f >= FRAMES) {
-      clearInterval(ticker);
-      const d1    = rand(1, 10);
-      const d2    = rand(1, 10);
-      const total = d1 + d2 + mod + panelBonus;
-      const sgn   = n => (n >= 0 ? `+${n}` : `${n}`);
-
-      let diceHtml = `
-        <span class="roll-die">${d1}</span>
-        <span class="roll-sep">+</span>
-        <span class="roll-die">${d2}</span>
-        <span class="roll-sep">+</span>
-        <span class="roll-mod">${attrName} ${sgn(attrValue)}</span>`;
-      if (extraBonus !== 0) diceHtml += `<span class="roll-sep">+</span><span class="roll-mod">${sgn(extraBonus)}</span>`;
-      if (panelBonus !== 0) diceHtml += `<span class="roll-sep">+</span><span class="roll-mod">${sgn(panelBonus)}</span>`;
-
-      showResult(label, d1, d2, '', total, diceHtml);
-
-      const entry = { skill: label, attack: true, d1, d2, mod, bonus: panelBonus, total, ts: Date.now() };
-      pushRollHistory(entry);
-      populateRollHistory(getActiveAgent());
-      sendRoll(label, d1, d2, mod, panelBonus, total, false);
-
-      _rolling = false;
-    }
-  }, MS);
+   opts: rotulo, extras [{ rotulo, valor }] (Doutrinas/Assinaturas), nota, axiomaExpandido. */
+export function rollAttack(itemName, attrValue, attrName, extraBonus, opts = {}) {
+  const extras = [...(opts.extras || [])];
+  if (extraBonus) extras.unshift({ rotulo: 'Bônus', valor: extraBonus });
+  rolar2d10({
+    rotulo: opts.rotulo || `${itemName} — Ataque`,
+    base: attrValue, baseRotulo: attrName,
+    extras, nota: opts.nota || '', axiomaExpandido: !!opts.axiomaExpandido,
+    flags: { attack: true },
+  });
 }
 
 /**
@@ -289,6 +283,7 @@ export function rollInitiative() {
 
   const mod = calcInitiativeMod(agent);
 
+  if (elNote())    { elNote().textContent = ''; elNote().hidden = true; }
   if (elSkill())   elSkill().textContent   = 'INICIATIVA';
   if (elQuality()) { elQuality().textContent = ''; elQuality().className = 'roll-result__quality'; }
   if (elTotal())   { elTotal().textContent = '?';  elTotal().style.color = ''; }

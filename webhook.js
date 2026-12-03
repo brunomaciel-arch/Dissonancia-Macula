@@ -45,11 +45,11 @@ async function post(url, payload) {
 }
 
 /* ══ sendRoll ══ */
-export async function sendRoll(skillName, d1, d2, mod, bonus, total, isFree = false, allDice = null, isWeapon = false) {
+export async function sendRoll(skillName, d1, d2, mod, bonus, total, isFree = false, allDice = null, isWeapon = false, extra = {}) {
   const agent = getActiveAgent();
   if (!agent?.webhookRolagens) return;
 
-  const label  = qualityLabel(d1, d2, total);
+  const label  = extra.qualidade || qualityLabel(d1, d2, total);   // ex.: Axioma expandido do Arco
   const color  = rollColor(label);
   const fields = [];
 
@@ -116,6 +116,12 @@ export async function sendRoll(skillName, d1, d2, mod, bonus, total, isFree = fa
     .replace('✖ Absurdo', '✖ **Absurdo**')
     .replace('~ Fluidez', '~ **Fluidez**')
     .replace('~ Atrito',  '~ **Atrito**');
+
+  // ── Doutrina / Assinatura: modificadores e efeito ──
+  if (extra.mods?.length) {
+    fields.push({ name: 'Modificadores', value: extra.mods.map(m => `${m.rotulo} **${m.valor >= 0 ? '+' : ''}${m.valor}**`).join('  ·  '), inline: false });
+  }
+  if (extra.nota) fields.push({ name: 'Efeito', value: String(extra.nota).slice(0, 1000), inline: false });
 
   fields.push({
     name:   'TOTAL',

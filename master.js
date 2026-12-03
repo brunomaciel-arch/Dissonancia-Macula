@@ -13,6 +13,7 @@ import { openIniciativa, feedCampaign } from './iniciativa.js';
 import { generateCode, formatCode, explainError } from './campaign.js';
 import { onAccountChange, accountSignOut } from './account.js';
 import { calcBmMax, calcSkillMod, calcInitiativeMod, CHAR_TYPE_LABELS, MARKET_LEVELS } from './state.js';
+import { doutrinasAdquiridas, doutrina } from './doutrinas.js';
 
 const $ = (s, c = document) => c.querySelector(s);
 
@@ -50,7 +51,7 @@ export function safeSheet(raw) {
   return {
     ...s, attrs,
     equipment: arr(s.equipment), vehicles: arr(s.vehicles),
-    consumables: arr(s.consumables), abilities: arr(s.abilities),
+    consumables: arr(s.consumables), abilities: arr(s.abilities), devLog: arr(s.devLog),
     actionSources: arr(s.actionSources), salvaguardaVida: arr(s.salvaguardaVida), salvaguardaMorte: arr(s.salvaguardaMorte),
   };
 }
@@ -320,6 +321,12 @@ function renderDetail() {
     ${b.description ? `<small>${esc(b.description)}</small>` : ''}${b.refinement ? `<small><em>Refinamento:</em> ${esc(b.refinement)}</small>` : ''}</div>`).join('')
     : '<p class="table-empty">Sem habilidades.</p>';
 
+  const ds = doutrinasAdquiridas(a);
+  const douts = ds.length ? ds.map(d => { const D = doutrina(d.id); return `
+    <div class="md-row"><strong>${esc(D.nome)}</strong>${a.doutrinaAtiva === d.id ? ' <span class="md-chip">ativa</span>' : ''}
+    <small>Princípio: ${esc(D.principio.nome)} · Manobra: ${esc(D.manobra.nome)}${d.refinada ? ` · Refinamento: ${esc(D.refinamento.nome)}` : ''}</small></div>`; }).join('')
+    : '<p class="table-empty">Sem Doutrinas.</p>';
+
   body.innerHTML = `
     <div class="md-head">
       <h3 class="md-name">${esc(ch.name || 'Sem nome')}</h3>
@@ -361,6 +368,7 @@ function renderDetail() {
     <h4 class="md-h">Equipamentos</h4><div class="table-wrapper">${equip}</div>
     <h4 class="md-h">Veículos</h4>${vehicles}
     <h4 class="md-h">Consumíveis</h4>${cons}
+    <h4 class="md-h">Doutrinas de Combate</h4>${douts}
     <h4 class="md-h">Habilidades</h4>${abil}
     <p class="md-pending" id="master-pending">${S.pending ? `${S.pending} concessão(ões) aguardando o jogador abrir a ficha` : ''}</p>
   `;
@@ -398,9 +406,11 @@ const GRANT_FORMS = {
 };
 
 let _grantKind = 'equipment';
+let _forjaExtra = null;   // dados estruturais da arma vinda da Forja (Perfil, Classe…) — Assinaturas
 
 function openGrant(kind) {
   _grantKind = kind;
+  _forjaExtra = null;
   const f = GRANT_FORMS[kind];
   $('#grant-title').textContent = f.title;
   $('#grant-form').innerHTML = f.fields.map(([key, label, type, max, def, opts]) => {
@@ -419,6 +429,7 @@ function fillGrantFromItem(it) {
   const set = (k, v) => { const el = document.querySelector(`#grant-form [data-key="${k}"]`); if (el) el.value = v ?? ''; };
   ['name', 'description', 'market', 'damage', 'range', 'modules', 'price', 'weaponWeight'].forEach(k => set(k, it[k]));
   set('qty', 1);
+  _forjaExtra = { profile: it.profile, weaponClass: it.weaponClass, mechanism: it.mechanism, damageType: it.damageType, weaponAttr: it.weaponAttr };
 }
 
 async function submitGrant() {
@@ -426,6 +437,7 @@ async function submitGrant() {
   const payload = {};
   document.querySelectorAll('#grant-form [data-key]').forEach(el => { payload[el.dataset.key] = el.value; });
   if (!String(payload.name || '').trim()) { ctx.toast('Dê um nome ao que será concedido.', 'error'); return; }
+  if (_grantKind === 'equipment' && _forjaExtra) Object.assign(payload, _forjaExtra);
   const btn = $('#grant-btn-send');
   btn.disabled = true;
   try {

@@ -5,6 +5,8 @@
    · Bônus de Progressão (pág. 46)
    · Traços e Refinamentos do Grimório da Ordem, da Ruína e dos Registros de
      Adrenalina (pág. 34+): a compra cria a Habilidade na aba Habilidades
+   · Doutrinas de Combate (D_M_3, pág. 28–29) e Proficiência/Refinamento de
+     cada Forma (pág. 22): regras em doutrinas.js
 
    As regras vivem em regras-dev.js (funções puras). Este módulo
    desenha o cartão "Desenvolvimento" da aba Status, o assistente de
@@ -17,7 +19,7 @@ import { getActiveAgent, saveAgent } from './state.js';
 import {
   ATTR_KEYS, ATTR_NAMES, ATTR_MAX,
   DISTRIBUICAO_INICIAL, poolRestante, checarDistribuicao, calcVidaInicial,
-  PA_POR_PD, PL_MAX, TRACOS_MAX, FORMAS_MAX,
+  PA_POR_PD, PL_MAX, TRACOS_MAX, pdMinimo,
   custoPotencialLatente, ganhosPotencialLatente,
   contarCompras, plLegado, pdGastos, pdDisponiveis, opcoesDeGasto,
   BONUS_PROGRESSAO, ACOES_MAIORES_MAX, calcProgressao,
@@ -26,6 +28,10 @@ import {
 import {
   TRACOS, GRIMORIOS, traco, IMITACAO_DE, IMITACAO_MAX, descricaoDaHabilidade, linhaDeCusto,
 } from './grimorio.js';
+import {
+  DOUTRINAS, doutrina, doutrinasAdquiridas, PROFICIENCIA_FORMA,
+  CUSTO_REF_DOUTRINA, DOUTRINA_PRIMEIRA_PD, DOUTRINA_SEGUNDA_PD, SEGUNDA_FORMA_PD, TROCA_DOUTRINA,
+} from './doutrinas.js';
 
 const PD_ACUM_MAX = PD_ACUMULADO_MAX;   // 30 PD por personagem (livro, pág. 34)
 
@@ -39,6 +45,7 @@ let ctx = { toast: () => {}, onChange: null };
 /* Rascunhos de tela (não vão para a ficha) */
 let plRascunho    = null;   // { p1, p2 } enquanto o painel de Potencial Latente está aberto
 let grimPainel    = null;   // { modo: 'inicial' | 'novo' | 'refino', aba } enquanto o painel do Grimório está aberto
+let doutPainel    = null;   // { modo: 'nova' | 'refino' } enquanto o painel das Doutrinas está aberto
 let distRascunho  = null;   // { raz, ins, pre, prs, fis } do assistente de distribuição
 let distAgenteId  = null;   // rascunhos valem só para o personagem aberto
 let distAberta    = true;   // <details> do assistente
@@ -68,6 +75,7 @@ export function renderDesenvolvimento(agent) {
     distRascunho = null;
     plRascunho   = null;
     grimPainel   = null;
+    doutPainel   = null;
     armado       = false;
     distAberta   = !agent.distribInicial;
   }
@@ -102,7 +110,7 @@ function htmlDev(a) {
         <p class="dev-counter__label">PD acumulados</p>
         <p class="dev-counter__range">${gastos} gastos + ${disp} disponíveis</p>
         <div class="dev-stepper">
-          <button class="stepper-btn" data-act="pd" data-dir="dec" ${total <= gastos ? 'disabled' : ''} title="${total <= gastos ? 'Não dá para ficar abaixo dos PD já gastos' : ''}">−</button>
+          <button class="stepper-btn" data-act="pd" data-dir="dec" ${total <= pdMinimo(a) ? 'disabled' : ''} title="${total <= pdMinimo(a) ? 'Não dá para ficar abaixo dos PD já gastos nem dos marcos das Doutrinas adquiridas' : ''}">−</button>
           <span class="stepper-val">${total}</span>
           <button class="stepper-btn" data-act="pd" data-dir="inc" ${total >= PD_ACUM_MAX ? 'disabled' : ''}>+</button>
         </div>
@@ -154,12 +162,124 @@ function htmlGastos(a) {
         ${linhaInicial(a, op.tracoInicial)}
         ${linha('traco',    'Novo Traço',                             `${tracos} / ${TRACOS_MAX} Traços (o Traço Inicial é grátis)`, op.traco)}
         ${linha('refTraco', 'Refinamento de Traço',                   `${c.refTraco} / ${tracos} (1 por Traço)`,                      op.refTraco)}
-        ${linha('refForma', 'Refinamento ou Proficiência de Forma',   `${c.refForma} / ${FORMAS_MAX} Formas`,                         op.refForma)}
+        ${linhasDeForma(a, op.formas)}
         ${linha('pl',       pl >= PL_MAX ? 'Potencial Latente' : `Potencial Latente — ${pl + 1}º aumento`,
                             pl >= PL_MAX ? `${pl} / ${PL_MAX} aumentos` : `${pl} / ${PL_MAX} · ${ganho}`, op.pl)}
       </div>
       ${plRascunho ? htmlPL(a) : ''}
       ${grimPainel ? htmlGrimorio(a) : ''}
+      <h3 class="dev-sub__title dev-sub__title--mt">Doutrinas de Combate <small>máximo de 2 · só uma ativa por vez · trocar custa ${TROCA_DOUTRINA}</small></h3>
+      <div class="dev-table">
+        ${linhaDoutrina(a, op.doutrina)}
+        ${linha('refDoutrina', 'Refinamento de Doutrina', `${op.refDoutrina.usado} / ${op.refDoutrina.limite} (1 por Doutrina)`, op.refDoutrina)}
+      </div>
+      ${doutPainel ? htmlDoutrinas(a) : ''}
+    </div>`;
+}
+
+/* ── Proficiência e Refinamento de cada Forma (1 PD cada) ── */
+function linhasDeForma(a, formas) {
+  if (!formas.length) {
+    return `
+      <div class="dev-row dev-row--off">
+        <span class="dev-row__cost">1 PD</span>
+        <span class="dev-row__name">Proficiência / Refinamento de Forma</span>
+        <span class="dev-row__use">Escolha a Forma Primária na aba ID</span>
+        <button class="dev-buy" disabled>Comprar</button>
+      </div>`;
+  }
+  return formas.map(f => {
+    const armas = PROFICIENCIA_FORMA[f.forma]?.armas || '';
+    const seg   = f.posicao === 'secundaria' ? ` <small>(2ª Forma${f.liberada ? '' : ` · libera com ${SEGUNDA_FORMA_PD} PD`})</small>` : '';
+    const btn = (kind, o) => o.comprado
+      ? '<button class="dev-buy" disabled>Adquirido</button>'
+      : `<button class="dev-buy" data-act="forma-comprar" data-forma="${esc(f.forma)}" data-kind="${kind}" ${o.ok ? '' : 'disabled'} title="${esc(o.motivo)}">Comprar</button>`;
+    const uso = o => (!o.ok && !o.comprado && o.motivo ? ` <small>· ${esc(o.motivo)}</small>` : '');
+    return `
+      <div class="dev-row${f.prof.ok ? '' : ' dev-row--off'}">
+        <span class="dev-row__cost">1 PD</span>
+        <span class="dev-row__name">Proficiência — ${esc(f.forma)}${seg}</span>
+        <span class="dev-row__use">${esc(armas)}${uso(f.prof)}</span>
+        ${btn('prof', f.prof)}
+      </div>
+      <div class="dev-row${f.ref.ok ? '' : ' dev-row--off'}">
+        <span class="dev-row__cost">1 PD</span>
+        <span class="dev-row__name">Refinamento — ${esc(f.forma)}${seg}</span>
+        <span class="dev-row__use">Refinamento da Forma${uso(f.ref)}</span>
+        ${btn('ref', f.ref)}
+      </div>`;
+  }).join('');
+}
+
+/* ── Primeira / Segunda Doutrina ── */
+function linhaDoutrina(a, o) {
+  const ds = doutrinasAdquiridas(a);
+  const nomes = ds.map(d => doutrina(d.id).nome.replace('Doutrina d', 'D')).join(' · ');
+  if (!o.posicao) {
+    return `
+      <div class="dev-row dev-row--off">
+        <span class="dev-row__cost">—</span>
+        <span class="dev-row__name">Doutrinas</span>
+        <span class="dev-row__use">2 / 2 · ${esc(nomes)}</span>
+        <button class="dev-buy" disabled>Completo</button>
+      </div>`;
+  }
+  const custo = o.custo ? `${o.custo} PD` : 'GRÁTIS';
+  const nome  = o.posicao === 1 ? 'Primeira Doutrina' : 'Segunda Doutrina';
+  const uso   = `${o.usado} / 2${nomes ? ` · ${esc(nomes)}` : ''} · libera com ${o.liberaEm} PD`;
+  return `
+    <div class="dev-row${o.ok ? '' : ' dev-row--off'}">
+      <span class="dev-row__cost">${custo}</span>
+      <span class="dev-row__name">${nome} <small>(Princípio & Manobra)</small></span>
+      <span class="dev-row__use">${uso}${!o.ok && o.motivo ? ` <small>· ${esc(o.motivo)}</small>` : ''}</span>
+      <button class="dev-buy" data-act="dout-abrir" data-modo="nova" ${o.ok ? '' : 'disabled'} title="${esc(o.motivo)}">Escolher</button>
+    </div>`;
+}
+
+/* ── Painel das Doutrinas (escolher escola / refinar) ── */
+function htmlDoutrinas(a) {
+  const ds = doutrinasAdquiridas(a);
+  const fechar = '<button class="dev-ghost" data-act="dout-fechar">Fechar</button>';
+  const op = opcoesDeGasto(a);
+
+  if (doutPainel.modo === 'refino') {
+    const itens = ds.filter(d => !d.refinada).map(d => {
+      const D = doutrina(d.id);
+      return `
+        <div class="grim-item">
+          <div class="grim-item__top">
+            <b>${esc(D.nome)}</b>
+            <button class="dev-buy" data-act="dout-refinar" data-id="${D.id}" ${op.refDoutrina.ok ? '' : 'disabled'}>Refinar · ${CUSTO_REF_DOUTRINA} PD</button>
+          </div>
+          <p class="grim-item__ref"><b>Refinamento — ${esc(D.refinamento.nome)}:</b> ${esc(D.refinamento.texto)}</p>
+        </div>`;
+    }).join('');
+    return `
+      <div class="dev-grim dev-grim--dout">
+        <div class="dev-grim__head"><p class="dev-pl__title">Refinamento de Doutrina — ${CUSTO_REF_DOUTRINA} PD</p>${fechar}</div>
+        <div class="dev-grim__lista">${itens || '<p class="dev-grim__vazio">Todas as suas Doutrinas já têm Refinamento.</p>'}</div>
+      </div>`;
+  }
+
+  const o = op.doutrina;
+  const tem = new Set(ds.map(d => d.id));
+  const titulo = o.posicao === 1 ? 'Primeira Doutrina — grátis (Princípio & Manobra)' : `Segunda Doutrina — ${o.custo} PD (Princípio & Manobra)`;
+  const itens = DOUTRINAS.map(D => `
+    <div class="grim-item${tem.has(D.id) ? ' grim-item--tem' : ''}">
+      <div class="grim-item__top">
+        <b>${esc(D.nome)}</b>
+        <button class="dev-buy" data-act="dout-comprar" data-id="${D.id}" ${tem.has(D.id) || !o.ok ? 'disabled' : ''}>
+          ${tem.has(D.id) ? 'Adquirida' : o.custo ? `Adquirir · ${o.custo} PD` : 'Escolher'}</button>
+      </div>
+      <p class="grim-item__custo">${esc(D.foco)}</p>
+      <p class="grim-item__tec"><b>Princípio — ${esc(D.principio.nome)}</b> <small>(passivo enquanto ativa)</small>: ${esc(D.principio.texto)}</p>
+      <p class="grim-item__tec"><b>Manobra — ${esc(D.manobra.nome)}</b> <small>(Custo: ${esc(D.manobra.custo)} | Recarga: ${esc(D.manobra.recarga)})</small>: ${esc(D.manobra.texto)}</p>
+      <details class="grim-item__ref"><summary>Refinamento — ${esc(D.refinamento.nome)} (${CUSTO_REF_DOUTRINA} PD)</summary><p>${esc(D.refinamento.texto)}</p></details>
+    </div>`).join('');
+  return `
+    <div class="dev-grim dev-grim--dout">
+      <div class="dev-grim__head"><p class="dev-pl__title">${titulo}</p>${fechar}</div>
+      <div class="dev-grim__lista">${itens}</div>
     </div>`;
 }
 
@@ -298,12 +418,17 @@ function htmlHistorico(a) {
   const c       = contarCompras(log);
   const tracos  = 1 + c.traco;
   const ultimoPL = [...log].reverse().find(e => e.tipo === 'pl');
+  const ultimaDoutrina = [...log].reverse().find(e => e.tipo === 'doutrina');
 
   const rotulo = e => {
     if (e.tipo === 'tracoInicial') return `Traço Inicial (grátis)${e.nome ? ` — ${esc(e.nome)}` : ''}`;
     if (e.tipo === 'traco')    return `Novo Traço${e.nome ? ` — ${esc(e.nome)}` : ''}${e.imitacao ? ' <small>(Imitação)</small>' : ''}`;
     if (e.tipo === 'refTraco') return `Refinamento de Traço${e.nome ? ` — ${esc(e.nome)}` : ''}`;
-    if (e.tipo === 'refForma') return 'Refinamento/Proficiência de Forma';
+    if (e.tipo === 'refForma') return 'Refinamento/Proficiência de Forma <small>(registro antigo, sem Forma definida)</small>';
+    if (e.tipo === 'formaProf') return `Proficiência — ${esc(e.forma || '')}`;
+    if (e.tipo === 'formaRef')  return `Refinamento de Forma — ${esc(e.forma || '')}`;
+    if (e.tipo === 'doutrina')  return `${e.custo ? 'Segunda' : 'Primeira'} Doutrina — ${esc(doutrina(e.doutrinaId)?.nome || e.doutrinaId)}`;
+    if (e.tipo === 'refDoutrina') return `Refinamento de Doutrina — ${esc(doutrina(e.doutrinaId)?.refinamento.nome || '')} <small>(${esc(doutrina(e.doutrinaId)?.nome || '')})</small>`;
     const attrs = Object.entries(e.attrs || {}).map(([k, v]) => `+${v} ${k.toUpperCase()}`).join(', ');
     return `Potencial Latente — ${e.n}º <small>(+${e.vida || 0} Vida${attrs ? `, ${attrs}` : ''})</small>`;
   };
@@ -313,6 +438,10 @@ function htmlHistorico(a) {
     }
     if (e.tipo === 'traco') return tracos - 1 >= c.refTraco ? '' : 'Remova antes um Refinamento de Traço';
     if (e.tipo === 'pl')    return e.id === ultimoPL?.id ? '' : 'Só o último aumento de Potencial Latente pode ser desfeito';
+    if (e.tipo === 'doutrina') {
+      if (log.some(x => x.tipo === 'refDoutrina' && x.doutrinaId === e.doutrinaId)) return 'Desfaça antes o Refinamento desta Doutrina';
+      if (e.id !== ultimaDoutrina?.id) return 'Só a última Doutrina adquirida pode ser desfeita';
+    }
     return '';
   };
 
@@ -354,7 +483,7 @@ function htmlProgressao(a) {
     return `
       <div class="prog-row ${on ? 'on' : 'off'}">
         <span class="prog-row__pd">${b.pd} PD</span>
-        <span class="prog-row__text">${esc(b.texto)}${b.fa ? ' <em class="prog-tag">+1 FA</em>' : ''}</span>
+        <span class="prog-row__text">${esc(b.texto)}${b.fa ? ' <em class="prog-tag">+1 FA</em>' : ''}${b.extra ? ` <em class="prog-tag prog-tag--dout">${esc(b.extra)}</em>` : ''}</span>
         <span class="prog-row__uses">${pips}</span>
         <span class="prog-row__state" title="${on ? 'Desbloqueado' : `Desbloqueia com ${b.pd} PD`}">${on ? '✓' : '🔒'}</span>
       </div>`;
@@ -493,6 +622,11 @@ function onClick(e) {
     case 'grim-aba':    grimPainel = { ...grimPainel, aba: t.dataset.aba }; return renderDesenvolvimento(a);
     case 'grim-comprar': return adquirirTraco(a, t.dataset.id);
     case 'grim-refinar': return refinarTraco(a, t.dataset.hab);
+    case 'dout-abrir':   return abrirDoutrinas(a, t.dataset.modo);
+    case 'dout-fechar':  doutPainel = null; return renderDesenvolvimento(a);
+    case 'dout-comprar': return adquirirDoutrina(a, t.dataset.id);
+    case 'dout-refinar': return refinarDoutrina(a, t.dataset.id);
+    case 'forma-comprar': return comprarForma(a, t.dataset.forma, t.dataset.kind);
     case 'pl-attr':   return escolherAtributoPL(a, t.dataset.slot, t.dataset.attr);
     case 'pl-ok':     return confirmarPL(a);
     case 'pl-cancel': plRascunho = null; return renderDesenvolvimento(a);
@@ -526,7 +660,7 @@ function passoPA(a, dir) {
 function passoPD(a, dir) {
   const atual = a.devDesenvolvimento || 0;
   if (dir === 'inc') a.devDesenvolvimento = Math.min(PD_ACUM_MAX, atual + 1);
-  else               a.devDesenvolvimento = Math.max(pdGastos(a), atual - 1);
+  else               a.devDesenvolvimento = Math.max(pdMinimo(a), atual - 1);
   persistir(a);
 }
 
@@ -539,9 +673,11 @@ function comprar(a, tipo) {
   if (tipo === 'pl') {                       // abre o painel de escolha de atributos
     plRascunho = { p1: null, p2: null };
     grimPainel = null;
+    doutPainel = null;
     return renderDesenvolvimento(a);
   }
   if (tipo === 'traco' || tipo === 'refTraco') return abrirGrimorio(a, tipo === 'traco' ? 'novo' : 'refino');
+  if (tipo === 'refDoutrina') return abrirDoutrinas(a, 'refino');
   a.devLog.push({ id: novoId(), tipo, custo: o.custo, ts: Date.now() });
   avisar(`${o.custo} PD gastos.`, 'success');
   persistir(a, { recarregar: false });
@@ -552,6 +688,7 @@ function abrirGrimorio(a, modo) {
   const o = opcoesDeGasto(a)[modo === 'inicial' ? 'tracoInicial' : modo === 'novo' ? 'traco' : 'refTraco'];
   if (!o.ok) return avisar(o.motivo || 'Compra indisponível.', 'error');
   plRascunho = null;
+  doutPainel = null;
   grimPainel = { modo, aba: a.charType || 'ordem' };
   renderDesenvolvimento(a);
 }
@@ -619,6 +756,52 @@ export function devolverPorHabilidade(habId) {
   renderDesenvolvimento(a);
   if (devolvido) avisar(`${devolvido} PD devolvidos.`, 'success');
   return devolvido;
+}
+
+/* ── Doutrinas de Combate ── */
+function abrirDoutrinas(a, modo) {
+  const op = opcoesDeGasto(a);
+  const o = modo === 'refino' ? op.refDoutrina : op.doutrina;
+  if (!o.ok) return avisar(o.motivo || 'Compra indisponível.', 'error');
+  plRascunho = null; grimPainel = null;
+  doutPainel = { modo };
+  renderDesenvolvimento(a);
+}
+
+function adquirirDoutrina(a, id) {
+  const D = doutrina(id);
+  if (!D) return;
+  const o = opcoesDeGasto(a).doutrina;
+  if (!o.ok) return avisar(o.motivo || 'Compra indisponível.', 'error');
+  if (doutrinasAdquiridas(a).some(d => d.id === id)) return avisar('Você já tem esta Doutrina.', 'error');
+  a.devLog.push({ id: novoId(), tipo: 'doutrina', doutrinaId: id, custo: o.custo, ts: Date.now() });
+  if (!a.doutrinaAtiva) a.doutrinaAtiva = id;          // a primeira já entra ativa
+  doutPainel = null;
+  avisar(`${D.nome} adquirida${o.custo ? `: ${o.custo} PD` : ' (grátis)'}${a.doutrinaAtiva === id ? ' — ativa' : ''}. Veja a aba Perícias.`, 'success');
+  persistir(a);
+}
+
+function refinarDoutrina(a, id) {
+  const D = doutrina(id);
+  const tem = doutrinasAdquiridas(a).find(d => d.id === id);
+  if (!D || !tem || tem.refinada) return;
+  const o = opcoesDeGasto(a).refDoutrina;
+  if (!o.ok) return avisar(o.motivo || 'Compra indisponível.', 'error');
+  a.devLog.push({ id: novoId(), tipo: 'refDoutrina', doutrinaId: id, custo: CUSTO_REF_DOUTRINA, ts: Date.now() });
+  doutPainel = null;
+  avisar(`${D.refinamento.nome} (${D.nome}): ${CUSTO_REF_DOUTRINA} PD.`, 'success');
+  persistir(a);
+}
+
+/* ── Proficiência / Refinamento de Forma ── */
+function comprarForma(a, forma, kind) {
+  const f = opcoesDeGasto(a).formas.find(x => x.forma === forma);
+  const o = f?.[kind];
+  if (!o) return;
+  if (!o.ok) return avisar(o.motivo || 'Compra indisponível.', 'error');
+  a.devLog.push({ id: novoId(), tipo: kind === 'prof' ? 'formaProf' : 'formaRef', forma, custo: o.custo, ts: Date.now() });
+  avisar(`${kind === 'prof' ? 'Proficiência' : 'Refinamento'} de ${forma}: ${o.custo} PD.`, 'success');
+  persistir(a);
 }
 
 function escolherAtributoPL(a, slot, attr) {
@@ -698,7 +881,15 @@ function desfazer(a, id) {
     const bmMax = ((a.attrs.raz || 0) + (a.attrs.ins || 0)) * 5;
     if ((a.bmCur || 0) > bmMax) a.bmCur = bmMax;
   }
+  if (e.tipo === 'doutrina') {
+    if (a.devLog.some(x => x.tipo === 'refDoutrina' && x.doutrinaId === e.doutrinaId)) return avisar('Desfaça antes o Refinamento desta Doutrina.', 'error');
+    const ultima = [...a.devLog].reverse().find(x => x.tipo === 'doutrina');
+    if (ultima?.id !== e.id) return avisar('Só a última Doutrina adquirida pode ser desfeita.', 'error');
+  }
   a.devLog.splice(i, 1);
+  if (e.tipo === 'doutrina' && a.doutrinaAtiva === e.doutrinaId) {
+    a.doutrinaAtiva = doutrinasAdquiridas(a)[0]?.id || '';   // ativa a outra, se houver
+  }
   plRascunho = null;
   avisar('Compra desfeita — PD devolvidos.', 'success');
   persistir(a);

@@ -4577,3 +4577,135 @@ select.field-select option {
   .dev-grim__lista { max-height: 380px; }
   .grim-item__top b { flex-basis: 100%; }
 }
+
+/* ══════════════════════════════════════════════════════
+   DOUTRINAS DE COMBATE e ASSINATURAS DE PERFIL (aba Perícias)
+   ══════════════════════════════════════════════════════ */
+.skill-group--doutrina {
+  background: var(--bg-card);
+  border: 1px solid var(--magenta-dim);
+  border-radius: var(--radius-lg);
+  grid-column: 1 / -1;
+  margin-bottom: 4px;
+}
+.skill-group__header--doutrina {
+  border-bottom: 2px solid var(--magenta);
+  color: var(--magenta);
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 10px 16px;
+  font-family: var(--font-mono); font-size: 0.72rem; letter-spacing: 0.1em;
+  background: rgba(255,255,255,0.03);
+}
+#doutrina-val { font-family: var(--font-mono); font-size: 0.68rem; letter-spacing: 0.08em; color: var(--text-bright); }
+#doutrina-root { padding: 12px 16px 14px; display: flex; flex-direction: column; gap: 12px; }
+
+.dout-vazio { font-size: 0.78rem; color: var(--text-dim); line-height: 1.5; margin: 0; }
+.dout-vazio b { color: var(--gold); }
+.dout-tabs { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.dout-tab {
+  font-family: var(--font-mono); font-size: 0.72rem; letter-spacing: 0.04em;
+  padding: 7px 12px; border-radius: var(--radius-sm); cursor: pointer;
+  background: var(--bg-panel); border: 1px solid var(--border-mid); color: var(--text-mid);
+  transition: background var(--transition), border-color var(--transition), color var(--transition);
+}
+.dout-tab small { font-size: 0.6rem; color: var(--text-dim); }
+.dout-tab:hover { border-color: var(--magenta); color: var(--magenta); }
+.dout-tab.active { background: var(--magenta); border-color: var(--magenta); color: var(--bg-deep); }
+.dout-tab.active small { color: var(--bg-deep); }
+.dout-tab--off.active { background: var(--bg-panel); color: var(--text-bright); border-color: var(--text-dim); }
+.dout-troca { margin-left: auto; font-family: var(--font-mono); font-size: 0.62rem; color: var(--text-dim); }
+
+.dout-card { display: flex; flex-direction: column; gap: 10px; }
+.dout-foco { margin: 0; font-size: 0.76rem; color: var(--text-dim); font-style: italic; }
+.dout-sec {
+  padding: 10px 12px; background: var(--bg-panel);
+  border: 1px solid var(--border); border-left: 3px solid var(--magenta-dim); border-radius: var(--radius-sm);
+  display: flex; flex-direction: column; gap: 6px;
+}
+.dout-sec--off { opacity: 0.6; border-left-color: var(--border-mid); }
+.dout-sec__t { margin: 0; font-size: 0.84rem; color: var(--text-bright); font-weight: 600; }
+.dout-sec__t small { font-weight: 400; font-family: var(--font-mono); font-size: 0.62rem; color: var(--gold); margin-left: 6px; }
+.dout-sec__x { margin: 0; font-size: 0.76rem; line-height: 1.5; color: var(--text-mid); }
+.dout-auto { margin: 0; font-size: 0.72rem; color: var(--green); }
+.dout-alerta {
+  margin: 0; font-size: 0.74rem; color: var(--red);
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+}
+.dout-alerta--on { color: var(--gold); }
+.dout-linha { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.dout-rot { font-family: var(--font-mono); font-size: 0.64rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-dim); }
+.dout-rot small { text-transform: none; letter-spacing: 0; }
+.dout-check { display: flex; align-items: center; gap: 8px; font-size: 0.76rem; color: var(--text-bright); cursor: pointer; }
+.dout-check small { color: var(--text-dim); }
+.dout-select {
+  background: var(--bg-input); border: 1px solid var(--border-mid); border-radius: var(--radius-sm);
+  color: var(--text-bright); font-size: 0.76rem; padding: 6px 8px; min-width: 160px;
+}
+.dout-reacoes {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  padding-top: 10px; border-top: 1px dashed var(--border-mid);
+}
+.dout-reacoes .dout-rot { flex-basis: 100%; }
+.dout-reacao {
+  font-size: 0.76rem; padding: 7px 12px; border-radius: var(--radius-sm); cursor: pointer;
+  background: var(--bg-panel); border: 1px solid var(--border-mid); color: var(--text-mid);
+}
+.dout-reacao b { font-family: var(--font-mono); color: var(--cyan); margin-left: 4px; }
+.dout-reacao:hover { border-color: var(--cyan); color: var(--text-bright); }
+
+/* Chip e painel da Assinatura na linha da arma */
+.sig-chip {
+  flex-shrink: 0; white-space: nowrap;
+  font-family: var(--font-mono); font-size: 0.64rem; letter-spacing: 0.03em;
+  padding: 4px 8px; border-radius: var(--radius-sm); cursor: pointer;
+  background: rgba(224, 64, 251, 0.08); border: 1px solid var(--magenta-dim); color: var(--magenta);
+}
+.sig-chip:hover { background: var(--magenta-glow); }
+.sig-chip--off { background: transparent; border-color: var(--border-mid); color: var(--text-dim); }
+.sig-chip--nd  { background: transparent; border-style: dashed; border-color: var(--border-mid); color: var(--text-dim); }
+.sig-chip--inst { border-color: var(--gold-dim); color: var(--gold); background: rgba(255, 214, 0, 0.08); }
+.weapon-row .weapon-sig { grid-column: 1 / -1; grid-row: 2; margin-top: 8px; }
+.sig-painel {
+  padding: 10px 12px; border: 1px solid var(--magenta-dim); border-radius: var(--radius-sm);
+  background: rgba(224, 64, 251, 0.04); display: flex; flex-direction: column; gap: 6px;
+}
+.sig-tit { margin: 0; font-size: 0.84rem; color: var(--magenta); font-weight: 600; }
+.sig-tit small { font-weight: 400; font-family: var(--font-mono); font-size: 0.62rem; color: var(--text-dim); margin-left: 6px; }
+.sig-efeito { margin: 0; font-size: 0.76rem; line-height: 1.5; color: var(--text-mid); }
+.sig-ok { margin: 0; font-size: 0.72rem; color: var(--green); }
+.sig-motivo { margin: 0; font-size: 0.72rem; color: var(--text-dim); }
+.sig-motivo small { font-size: 0.66rem; }
+.sig-botoes { display: flex; gap: 8px; flex-wrap: wrap; }
+.sig-ficha { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 6px; }
+.sig-ficha label { display: flex; align-items: center; gap: 6px; font-family: var(--font-mono); font-size: 0.64rem; color: var(--text-dim); }
+.sig-select {
+  background: var(--bg-input); border: 1px solid var(--border-mid); border-radius: var(--radius-sm);
+  color: var(--text-bright); font-size: 0.74rem; padding: 4px 6px;
+}
+.sig-ficha__nota { font-family: var(--font-mono); font-size: 0.62rem; color: var(--text-dim); }
+.sig-det summary { cursor: pointer; font-family: var(--font-mono); font-size: 0.64rem; color: var(--text-dim); }
+
+/* Resultado: nota de efeito e modificadores de Doutrina */
+.roll-result__note {
+  margin: 6px 0 0; padding: 6px 8px; font-size: 0.72rem; line-height: 1.45; text-align: left;
+  color: var(--text-bright); background: rgba(224, 64, 251, 0.07);
+  border-left: 2px solid var(--magenta); border-radius: var(--radius-sm);
+}
+.roll-mod--dout { color: var(--magenta); }
+
+/* Cartão Desenvolvimento: Doutrinas */
+.dev-sub__title--mt { margin-top: 18px; }
+.dev-grim--dout { border-color: var(--magenta-dim); background: rgba(224, 64, 251, 0.04); }
+.dev-grim--dout .dev-pl__title { color: var(--magenta); }
+.prog-tag--dout { color: var(--magenta); border-color: var(--magenta-dim); background: var(--magenta-glow); }
+
+@media (max-width: 700px) {
+  #doutrina-root { padding: 10px 12px; }
+  .dout-troca { margin-left: 0; flex-basis: 100%; }
+  .dout-select { min-width: 0; flex: 1; }
+  .weapon-head { flex-wrap: wrap; }
+}
+.dev-row__name small { font-family: var(--font-mono); font-size: 0.62rem; color: var(--text-dim); }
+.roll-result__dice { flex-wrap: wrap; row-gap: 2px; }
+.roll-mod--dout { font-size: 0.8em; white-space: nowrap; }
+.weapon-prof { margin-left: 4px; color: var(--green); font-weight: 700; }
