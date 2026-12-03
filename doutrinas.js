@@ -2,7 +2,7 @@
    DOUTRINAS DE COMBATE E ASSINATURAS DE PERFIL
    Livro D_M_3: pág. 28–29 (Doutrinas e Assinaturas), pág. 14 (gasto de PD),
    pág. 16 (Doutrina Inicial), pág. 48 (Trocar/Ativar Doutrina), pág. 50 (Progressão)
-   e pág. 22–24 (Proficiência das Formas, por Perfil de arma — D_M_4).
+   e pág. 22–24 (Proficiência das Formas, por Perfil de arma — D_M_5).
    Funções puras: sem DOM e sem estado global.
 ══════════════════════════════════════════════════════ */
 
@@ -150,18 +150,18 @@ export function descreverArma(item = {}) {
 }
 
 /* ───────── Proficiência de arma de cada Forma (D_M_4, pág. 22–24) ─────────
-   Cada Forma nomeia os Perfis em que é proficiente. Flexível e Arco não são
-   cobertos por nenhuma Forma (só a Assinatura via Instinto do Ardil). */
+   Cada Forma nomeia os Perfis em que é proficiente (D_M_5). Todos os oito
+   Perfis são cobertos por ao menos uma Forma. */
 const porPerfil = (...perfis) => ({ perfis, armas: `Perfis ${perfis.join(' e ')}`, ok: w => perfis.includes(w.perfil) });
 
 export const PROFICIENCIA_FORMA = {
-  'Vanguarda Operacional':  porPerfil('Defesa', 'Lâmina'),   // Baluarte Tático (Escudo & Espada)
-  'Purificador Clínico':    porPerfil('Punho', 'Haste'),     // Anatomia Prática (Punho & Haste)
-  'Batedor de Perímetro':   porPerfil('Haste'),              // Olhos de Rapina (Haste)
-  'Sapeador Industrial':    porPerfil('Maça'),               // Força Bruta (Maças)
-  'Oficial de Comando':     porPerfil('Cano'),               // Vigilância Soberana (Cano)
-  'Espectro Operacional':   porPerfil('Lâmina'),             // Predador Invisível (Lâminas)
-  'Engenheiro de Sistemas': porPerfil('Cano'),               // Interfaces Integradas (Cano)
+  'Vanguarda Operacional':  porPerfil('Defesa', 'Lâmina'),   // Baluarte Tático (Defesas & Espadas)
+  'Purificador Clínico':    porPerfil('Punho', 'Haste'),     // Anatomia Prática (Punhos & Hastes)
+  'Batedor de Perímetro':   porPerfil('Haste', 'Arco'),      // Olhos de Rapina (Hastes & Arcos)
+  'Sapeador Industrial':    porPerfil('Maça', 'Defesa'),     // Força Bruta (Maças & Defesas)
+  'Oficial de Comando':     porPerfil('Cano'),               // Vigilância Soberana (Canos)
+  'Espectro Operacional':   porPerfil('Lâmina', 'Flexível'), // Predador Invisível (Lâminas & Flexíveis)
+  'Engenheiro de Sistemas': porPerfil('Cano'),               // Interfaces Integradas (Canos)
 };
 
 /* ───────── Bônus de dano do tipo físico (pág. 50–51) ─────────
