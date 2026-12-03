@@ -33,8 +33,31 @@ function turnoDo(agent) {
   return turno;
 }
 
+/* ── Bloco recolhível: um clique no cabeçalho recolhe/expande.
+   A escolha fica salva neste navegador (preferência de quem vê). ── */
+const CHAVE_RECOLHIDO = 'dm_doutrina_recolhida';
+function lerRecolhido() {
+  try { return localStorage.getItem(CHAVE_RECOLHIDO) === '1'; } catch { return false; }
+}
+function aplicarRecolhido(recolhido) {
+  const grupo = $('#skill-group-doutrina');
+  const btn   = $('#doutrina-toggle');
+  if (grupo) grupo.classList.toggle('is-collapsed', recolhido);
+  if (btn)   btn.setAttribute('aria-expanded', String(!recolhido));
+}
+
 export function initDoutrinasUI(opts = {}) {
   ctx = { ...ctx, ...opts };
+  const btn = $('#doutrina-toggle');
+  if (btn && !btn.dataset.bound) {
+    btn.dataset.bound = '1';
+    aplicarRecolhido(lerRecolhido());
+    btn.addEventListener('click', () => {
+      const recolhido = !$('#skill-group-doutrina')?.classList.contains('is-collapsed');
+      aplicarRecolhido(recolhido);
+      try { localStorage.setItem(CHAVE_RECOLHIDO, recolhido ? '1' : '0'); } catch { /* ignora */ }
+    });
+  }
   const root = $('#doutrina-root');
   if (!root || root.dataset.bound) return;
   root.dataset.bound = '1';
