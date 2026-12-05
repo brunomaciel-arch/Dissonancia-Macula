@@ -4740,3 +4740,15 @@ select.field-select option {
 .dev-row--fam .dev-fam { grid-column: 2 / -1; }
 .dev-chip--tem { border-color: var(--gold-dim); color: var(--gold); cursor: default; }
 .dev-chip--off { opacity: 0.45; cursor: default; }
+
+/* Vantagem / Desvantagem no painel de rolagem */
+.roll-panel__vant { padding-top: 8px; padding-bottom: 8px; }
+.roll-vant { display: flex; border: 1px solid var(--border-mid); border-radius: var(--radius-md); overflow: hidden; }
+.roll-vant__btn {
+  background: var(--bg-panel); border: none; border-left: 1px solid var(--border);
+  color: var(--text-dim); font-family: var(--font-mono); font-size: 0.64rem; padding: 5px 8px; cursor: pointer;
+}
+.roll-vant__btn:first-child { border-left: none; }
+.roll-vant__btn:hover { color: var(--text-bright); background: var(--cyan-glow); }
+.roll-vant__btn.active { background: var(--cyan); color: var(--bg-deep); font-weight: 700; }
+.roll-vant__btn[data-n^="-"].active { background: var(--red); color: var(--bg-deep); }

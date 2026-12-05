@@ -87,8 +87,8 @@ A aba abre com os blocos de **Iniciativa**, **Doutrina de Combate** e **Arsenal 
 - **Contrapeso** — Base Plantada (−1 em Esquivar) sempre; marcar *Impulso acumulado* dá +1 no próximo ataque (gasto nele) com o aviso de −2 no Aparar do agressor e o Impacto Esmagador na Fluidez; **Devolução Brutal** mostra Quebra de Guarda (corpo-a-corpo, com botão de dano +1d4) ou Fogo de Resposta (disparo) conforme a arma
 - **Impulso** — Iniciativa ajustada; *não troquei de Zona* ou *Imobilizado/Agarrado* (Dependência de Espaço) dá −1 em todas as Reações; **Assalto em Trânsito** rola o ataque e tem botão de dano +1d4; Rebote Tático avisa no ataque
 - **Síntese** — *usei um Traço/Drone/módulo* dá +1 no próximo ataque (gasto nele); sem isso a ficha avisa a Dependência Híbrida; com o Refinamento e *Concentração* marcada aparecem *Aparar · Razão* e *Aparar · Instinto*; **Cadência Integrada** rola o ataque
-- **Fratura** — **Sobretensão** declarada antes do ataque (Vantagem no acerto ou +1d4 no dano), gasta na rolagem seguinte, avisa a Fonte de Dissonância do Guia Mestre e aplica −2 nas Reações até o **Novo turno**; com o **Instinto do Limiar** (Barreira zerada, Vida na metade ou Corrupção/Tensão 6+) a penalidade cai para −1 e *alvo já ferido na Vida* soma +1d4 no dano; a Manobra marca a margem de Axioma 10 e 9+ para o próximo golpe quando acerta com Atrito; a Espiral de Dissonância aparece em todo ataque e reação
-- **Vantagem** — rola 3d10 e ficam os 2 maiores (o descartado aparece riscado e vai ao Discord)
+- **Fratura** — **Sobretensão** declarada antes do ataque (Vantagem no acerto ou +1d4 no dano), gasta na rolagem seguinte, avisa a Fonte de Dissonância do Guia Mestre e aplica −2 nas Reações até o **Novo turno**; com o **Instinto do Limiar** (Barreira zerada, Vida na metade ou Corrupção/Tensão 6+) a penalidade cai para −1 e *alvo já ferido na Vida* soma +1d4 no dano; a Manobra (**Quebra de Ritmo**) marca a margem de Axioma 10 e 9+ para o próximo golpe quando acerta com Atrito; a Espiral de Dissonância aparece em todo ataque e reação
+- **Vantagem** — 1d10 extra, descarta o menor (3d10, ficam os 2 maiores); o descartado aparece riscado e vai ao Discord
 - **Reações rápidas** — Esquivar (Agilidade), Aparar (Redirecionamento) e Aparar com Escudo (Força), já com os modificadores da Doutrina; **Novo turno** limpa as condições e penalidades que duram um turno
 Os modificadores aparecem rotulados no resultado, e o efeito da Manobra/Assinatura aparece sob o total e no Discord. Os Refinamentos das Doutrinas só valem com a Doutrina ativa (regra confirmada).
 
@@ -100,6 +100,7 @@ Os modificadores aparecem rotulados no resultado, e o efeito da Manobra/Assinatu
  
 **Painel de Rolagem** (ao lado das perícias no desktop, abaixo no mobile):
 - **Bônus** — valor fixo somado a cada rolagem enquanto a ficha estiver aberta. Útil para buffs temporários
+- **Dados** — Vantagem e Desvantagem (pág. 49 do livro): **Vant.** rola 3d10 e ficam os 2 maiores; **Desv.** rola 3d10 e ficam os 2 menores; **Desv. ×2** (Desvantagem dupla da Execução) rola 4d10 e ficam os 2 menores. Vale para perícias, ataques, reações e Iniciativa até voltar a **Normal**. Somada a uma Vantagem da Doutrina (Sobretensão), uma Desvantagem a anula
 - **Resultado** — exibe os dois dados, o modificador, o bônus e o total. A qualidade da rolagem é classificada em: ✦ Axioma (dois 10), ✖ Absurdo (dois 1), ~ Fluidez (total par) ou ~ Atrito (total ímpar)
 - **Dado Livre** — campo de texto para rolar qualquer expressão de dado, como `4d6+2`, `3d8+1` ou `1d100`. Pressione Enter ou clique em Rolar
 - **Histórico** — registro das últimas 50 rolagens da sessão atual. Salvo no perfil do personagem. Botão de limpar disponível

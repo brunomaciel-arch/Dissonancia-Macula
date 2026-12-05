@@ -1,6 +1,6 @@
 /* ══════════════════════════════════════════════════════
    DOUTRINAS DE COMBATE E ASSINATURAS DE PERFIL
-   Livro D_M_6: pág. 28–31 (Doutrinas e Assinaturas), pág. 14 (gasto de PD e
+   Livro D_M_7: pág. 28–31 (Doutrinas e Assinaturas), pág. 14 (gasto de PD e
    Familiaridade de Perfil Extra), pág. 16 (Doutrina Inicial), pág. 50 (Trocar/Ativar
    Doutrina, Progressão) e pág. 22–24 (Proficiência das Formas, por Perfil de arma).
    Funções puras: sem DOM e sem estado global.
@@ -146,8 +146,7 @@ export const DOUTRINAS = [
       texto: 'Antes de rolar um ataque, você pode declarar Sobretensão: recebe Vantagem no acerto ou +1d4 no dano, mas entrega automaticamente 1 Fonte de Dissonância ao Guia Mestre e sofre -2 em todas as suas Reações até o início do próximo turno.',
     },
     manobra: {
-      /* O livro (D_M_6) repete aqui o nome "Assalto em Trânsito", que também é a Manobra do Impulso. */
-      nome: 'Assalto em Trânsito', custo: '2 FA', recarga: '2 Turnos',
+      nome: 'Quebra de Ritmo', custo: '2 FA', recarga: '2 Turnos',
       texto: 'Um ataque feroz e imprevisível que ignora bônus defensivos de Doutrinas e de Cobertura comum (não pesada) do alvo. Se o ataque acertar gerando Atrito, a violência da investida força o alvo a realizar um teste de Resistência Mental (ND 15) ou ficar Intimidado, e expande a margem de Axioma do seu próximo golpe nesta cena (um dado 10 e outro 9+).',
     },
     fragilidade: {

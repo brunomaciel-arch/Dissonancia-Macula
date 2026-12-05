@@ -485,6 +485,17 @@
           </div>
         </div>
 
+        <!-- Vantagem / Desvantagem (pág. 49): fica valendo até voltar a Normal -->
+        <div class="roll-panel__bonus roll-panel__vant">
+          <span class="roll-bonus__label">Dados</span>
+          <div class="roll-vant" id="roll-vant" data-n="0" role="group" aria-label="Vantagem ou Desvantagem">
+            <button class="roll-vant__btn" data-n="-2" title="Desvantagem dupla: 4d10, ficam os 2 menores">Desv. ×2</button>
+            <button class="roll-vant__btn" data-n="-1" title="Desvantagem: 3d10, ficam os 2 menores">Desv.</button>
+            <button class="roll-vant__btn active" data-n="0" title="Rolagem normal: 2d10">Normal</button>
+            <button class="roll-vant__btn" data-n="1" title="Vantagem: 3d10, ficam os 2 maiores">Vant.</button>
+          </div>
+        </div>
+
         <!-- Resultado atual -->
         <div class="roll-panel__result" id="roll-result-area">
           <p class="roll-result__skill" id="roll-result-skill">—</p>

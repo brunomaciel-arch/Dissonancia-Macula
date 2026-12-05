@@ -43,6 +43,31 @@ function totalColor(t) {
   return 'var(--gold)';
 }
 
+/* ══ VANTAGEM / DESVANTAGEM (livro, pág. 49) ══
+   Vantagem: rola 1d10 extra e descarta o de menor valor.
+   Desvantagem: rola 1d10 extra e descarta o de maior valor.
+   Desvantagem dupla (Execução contra alvo ativo): 4d10, ficam os 2 menores.
+   `n` = saldo: +1 vantagem, −1 desvantagem, −2 desvantagem dupla.
+   Vantagem e desvantagem na mesma rolagem se anulam uma a uma. */
+function getVantagemPainel() {
+  return parseInt(document.getElementById('roll-vant')?.dataset.n ?? '0', 10) || 0;
+}
+function rolarComVantagem(n) {
+  const extra = Math.min(2, Math.abs(n));
+  const dados = Array.from({ length: 2 + extra }, () => rand(1, 10));
+  if (!n) return { d1: dados[0], d2: dados[1], descartados: [], nome: '' };
+  const ord = [...dados].sort((x, y) => n > 0 ? y - x : x - y);   // os 2 primeiros ficam
+  const nome = n > 0 ? 'Vantagem' : extra > 1 ? 'Desvantagem dupla' : 'Desvantagem';
+  return { d1: ord[0], d2: ord[1], descartados: ord.slice(2), dados, nome };
+}
+function htmlDescartados(r) {
+  return r.descartados.map(d => `<span class="roll-die roll-die--descartado" title="${r.nome}: dado descartado">${d}</span>`).join('');
+}
+function notaVantagem(r) {
+  if (!r.nome) return '';
+  return `${r.nome}: ${r.dados.length}d10 (${r.dados.join(', ')}), ficam os 2 ${r.nome === 'Vantagem' ? 'maiores' : 'menores'}.`;
+}
+
 function getBonusValue() {
   return parseInt(document.getElementById('roll-bonus-input')?.value ?? '0', 10) || 0;
 }
@@ -71,12 +96,13 @@ function buildModStr(mod, bonus) {
    nota: texto (ou função da qualidade) exibido sob o resultado e enviado ao Discord. */
 function sgn(n) { return n >= 0 ? `+${n}` : `${n}`; }
 
-/* vantagem: rola 3d10 e fica com os 2 maiores (o livro não detalha a rolagem; ver README). */
+/* vantagem: true/número (Doutrina, Assinatura…), somada à escolha do painel de rolagem. */
 function rolar2d10({ rotulo, base, baseRotulo, extras = [], nota = '', axiomaExpandido = false, vantagem = false, flags = {} }) {
   if (_rolling) return;
   _rolling = true;
 
   const panelBonus = getBonusValue();
+  const saldoVant  = (vantagem === true ? 1 : (Number(vantagem) || 0)) + getVantagemPainel();
   const somaExtras = extras.reduce((n, e) => n + (e.valor || 0), 0);
   const mod        = base + somaExtras;
 
@@ -93,20 +119,15 @@ function rolar2d10({ rotulo, base, baseRotulo, extras = [], nota = '', axiomaExp
     f++;
     if (f < FRAMES) return;
     clearInterval(ticker);
-    let d1 = rand(1, 10);
-    let d2 = rand(1, 10);
-    let descartado = null;
-    if (vantagem) {                       // 3d10, ficam os 2 maiores
-      const tres = [d1, d2, rand(1, 10)].sort((x, y) => y - x);
-      [d1, d2, descartado] = tres;
-    }
+    const vr = rolarComVantagem(saldoVant);
+    const { d1, d2 } = vr;
     const total = d1 + d2 + mod + panelBonus;
 
     let diceHtml = `
       <span class="roll-die">${d1}</span>
       <span class="roll-sep">+</span>
       <span class="roll-die">${d2}</span>
-      ${descartado != null ? `<span class="roll-die roll-die--descartado" title="Vantagem: dado descartado">${descartado}</span>` : ''}
+      ${htmlDescartados(vr)}
       <span class="roll-sep">+</span>
       <span class="roll-mod">${baseRotulo ? `${baseRotulo} ` : ''}${sgn(base)}</span>`;
     extras.forEach(e => { if (e.valor) diceHtml += `<span class="roll-sep">+</span><span class="roll-mod${e.rotulo === 'Bônus' ? '' : ' roll-mod--dout'}" title="${e.rotulo} ${sgn(e.valor)}">${e.curto ?? e.rotulo} ${sgn(e.valor)}</span>`; });
@@ -114,10 +135,12 @@ function rolar2d10({ rotulo, base, baseRotulo, extras = [], nota = '', axiomaExp
 
     const { q, nota: notaFinal } = showResult(rotulo, d1, d2, buildModStr(mod, panelBonus), total, diceHtml, { nota, axiomaExpandido });
 
-    const entry = { skill: vantagem ? `${rotulo} (Vantagem)` : rotulo, d1, d2, mod, bonus: panelBonus, total, ts: Date.now(), ...flags };
+    const entry = { skill: vr.nome ? `${rotulo} (${vr.nome})` : rotulo, d1, d2, mod, bonus: panelBonus, total, ts: Date.now(), ...flags };
     pushRollHistory(entry);
     populateRollHistory(getActiveAgent());
-    const notaDiscord = vantagem ? `Vantagem: 3d10 (${d1}, ${d2}, ${descartado}), ficam os 2 maiores.${notaFinal ? ' ' + notaFinal : ''}` : notaFinal;
+    const anulou = !saldoVant && getVantagemPainel() ? 'Vantagem e Desvantagem se anularam: 2d10.' : '';
+    if (anulou && elNote()) { elNote().textContent = `${anulou} ${notaFinal}`.trim(); elNote().hidden = false; }
+    const notaDiscord = [notaVantagem(vr), anulou, notaFinal].filter(Boolean).join(' ');
     sendRoll(rotulo, d1, d2, mod, panelBonus, total, false, null, false,
              { qualidade: q.label, nota: notaDiscord, mods: extras.filter(e => e.valor) });
 
@@ -304,8 +327,8 @@ export function rollInitiative() {
     f++;
     if (f >= FRAMES) {
       clearInterval(ticker);
-      const d1    = rand(1, 10);
-      const d2    = rand(1, 10);
+      const vr    = rolarComVantagem(getVantagemPainel());   // ex.: Intimidado — Iniciativa com desvantagem
+      const { d1, d2 } = vr;
       const total = d1 + d2 + mod;
       const modStr = mod >= 0 ? `+${mod}` : `${mod}`;
 
@@ -313,15 +336,16 @@ export function rollInitiative() {
         <span class="roll-die">${d1}</span>
         <span class="roll-sep">+</span>
         <span class="roll-die">${d2}</span>
+        ${htmlDescartados(vr)}
         <span class="roll-sep">+</span>
         <span class="roll-mod">${modStr}</span>`;
 
       showResult('Iniciativa', d1, d2, modStr, total, diceHtml);
 
-      const entry = { skill: 'Iniciativa', d1, d2, mod, bonus: 0, total, ts: Date.now() };
+      const entry = { skill: vr.nome ? `Iniciativa (${vr.nome})` : 'Iniciativa', d1, d2, mod, bonus: 0, total, ts: Date.now() };
       pushRollHistory(entry);
       populateRollHistory(getActiveAgent());
-      sendRoll('Iniciativa', d1, d2, mod, 0, total, false);
+      sendRoll('Iniciativa', d1, d2, mod, 0, total, false, null, false, vr.nome ? { nota: notaVantagem(vr) } : undefined);
 
       _rolling = false;
     }
@@ -352,6 +376,15 @@ export function bindSkillRolls() {
   });
   document.getElementById('roll-bonus-dec')?.addEventListener('click', () => {
     if (bonusInput) bonusInput.value = (parseInt(bonusInput.value || '0', 10) - 1).toString();
+  });
+
+  // Vantagem / Desvantagem do painel: vale para as rolagens de 2d10 até voltar a "Normal"
+  const vant = document.getElementById('roll-vant');
+  vant?.addEventListener('click', e => {
+    const b = e.target.closest('[data-n]');
+    if (!b || b === vant) return;
+    vant.dataset.n = b.dataset.n;
+    vant.querySelectorAll('[data-n]').forEach(x => x.classList.toggle('active', x === b));
   });
 
   const freeInput = document.getElementById('roll-free-input');
