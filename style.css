@@ -4752,3 +4752,7 @@ select.field-select option {
 .roll-vant__btn:hover { color: var(--text-bright); background: var(--cyan-glow); }
 .roll-vant__btn.active { background: var(--cyan); color: var(--bg-deep); font-weight: 700; }
 .roll-vant__btn[data-n^="-"].active { background: var(--red); color: var(--bg-deep); }
+
+/* Familiaridade de Perfil Extra: confirmação da compra */
+.dev-row--fam .dev-fam__confirma { grid-column: 2 / -1; margin-top: 4px; }
+.dev-row--fam .dev-fam__confirma .dev-pl__title { color: var(--gold); }

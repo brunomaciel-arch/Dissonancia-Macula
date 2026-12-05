@@ -46,6 +46,7 @@ let ctx = { toast: () => {}, onChange: null };
 let plRascunho    = null;   // { p1, p2 } enquanto o painel de Potencial Latente está aberto
 let grimPainel    = null;   // { modo: 'inicial' | 'novo' | 'refino', aba } enquanto o painel do Grimório está aberto
 let doutPainel    = null;   // { modo: 'nova' | 'refino' } enquanto o painel das Doutrinas está aberto
+let famSel        = null;   // perfil escolhido na Familiaridade de Perfil Extra, aguardando confirmação
 let distRascunho  = null;   // { raz, ins, pre, prs, fis } do assistente de distribuição
 let distAgenteId  = null;   // rascunhos valem só para o personagem aberto
 let distAberta    = true;   // <details> do assistente
@@ -75,6 +76,7 @@ export function renderDesenvolvimento(agent) {
     distRascunho = null;
     plRascunho   = null;
     grimPainel   = null;
+    famSel       = null;
     doutPainel   = null;
     armado       = false;
     distAberta   = !agent.distribInicial;
@@ -163,7 +165,7 @@ function htmlGastos(a) {
         ${linha('traco',    'Novo Traço',                             `${tracos} / ${TRACOS_MAX} Traços (o Traço Inicial é grátis)`, op.traco)}
         ${linha('refTraco', 'Refinamento de Traço',                   `${c.refTraco} / ${tracos} (1 por Traço)`,                      op.refTraco)}
         ${linhasDeForma(a, op.formas)}
-        ${linhaFamiliaridade(op.familiaridade)}
+        ${linhaFamiliaridade(a, op.familiaridade)}
         ${linha('pl',       pl >= PL_MAX ? 'Potencial Latente' : `Potencial Latente — ${pl + 1}º aumento`,
                             pl >= PL_MAX ? `${pl} / ${PL_MAX} aumentos` : `${pl} / ${PL_MAX} · ${ganho}`, op.pl)}
       </div>
@@ -213,21 +215,38 @@ function linhasDeForma(a, formas) {
 }
 
 /* ── Familiaridade de Perfil Extra (opcional): 1 PD por perfil, libera a Assinatura ── */
-function linhaFamiliaridade(o) {
+function linhaFamiliaridade(a, o) {
+  // A escolha só vale enquanto o perfil continua disponível
+  if (famSel && !o.perfis.some(p => p.perfil === famSel && !p.comprado && !p.coberto)) famSel = null;
   const nomes = o.perfis.filter(p => p.comprado).map(p => p.perfil).join(' · ');
   const chip = p => {
     const A = ASSINATURAS[p.perfil];
     if (p.comprado) return `<span class="dev-chip dev-chip--tem" title="Assinatura: ${esc(A.manobra)}">✓ ${esc(p.perfil)}</span>`;
     if (p.coberto)  return `<span class="dev-chip dev-chip--off" title="Já liberado pela Proficiência da sua Forma">${esc(p.perfil)} <small>Forma</small></span>`;
-    return `<button class="dev-chip" data-act="fam-comprar" data-perfil="${esc(p.perfil)}" ${o.ok ? '' : 'disabled'}
-              title="${esc(o.ok ? `Libera a Assinatura ${A.manobra} · ${CUSTO_FAMILIARIDADE} PD` : o.motivo)}">${esc(p.perfil)}</button>`;
+    return `<button class="dev-chip${famSel === p.perfil ? ' active' : ''}" data-act="fam-escolher" data-perfil="${esc(p.perfil)}" ${o.ok ? '' : 'disabled'}
+              aria-pressed="${famSel === p.perfil}"
+              title="${esc(o.ok ? `Escolher ${p.perfil}: libera a Assinatura ${A.manobra} · ${CUSTO_FAMILIARIDADE} PD` : o.motivo)}">${esc(p.perfil)}</button>`;
   };
+  // Confirmação: escolher o perfil não gasta PD; só o botão Confirmar compra
+  const A = famSel && ASSINATURAS[famSel];
+  const disp = pdDisponiveis(a);
+  const confirmar = A ? `
+      <div class="dev-pl dev-fam__confirma">
+        <p class="dev-pl__title">Familiaridade com ${esc(famSel)} <em>· custo ${CUSTO_FAMILIARIDADE} PD</em></p>
+        <p class="dev-pl__ganho">Libera a Assinatura <b>${esc(A.manobra)}</b> (${esc(A.custo)} | Recarga: ${esc(A.recarga)}) para armas de perfil ${esc(famSel)}.
+          Não dá o +1 de dano da Proficiência. PD disponível: ${disp} → ${disp - CUSTO_FAMILIARIDADE}.</p>
+        <div class="dev-pl__acoes">
+          <button class="dev-buy" data-act="fam-comprar" data-perfil="${esc(famSel)}">Confirmar compra (${CUSTO_FAMILIARIDADE} PD)</button>
+          <button class="dev-ghost" data-act="fam-cancelar">Cancelar</button>
+        </div>
+      </div>` : '';
   return `
     <div class="dev-row dev-row--fam${o.ok ? '' : ' dev-row--off'}">
       <span class="dev-row__cost">${CUSTO_FAMILIARIDADE} PD</span>
       <span class="dev-row__name">Familiaridade de Perfil Extra <small>(opcional · por perfil)</small></span>
       <span class="dev-row__use">Libera a Assinatura do perfil, sem o +1 de dano da Proficiência${nomes ? ` · ${esc(nomes)}` : ''}${!o.ok && o.motivo ? ` <small>· ${esc(o.motivo)}</small>` : ''}</span>
       <div class="dev-chips dev-fam">${o.perfis.map(chip).join('')}</div>
+      ${confirmar}
     </div>`;
 }
 
@@ -648,6 +667,8 @@ function onClick(e) {
     case 'dout-comprar': return adquirirDoutrina(a, t.dataset.id);
     case 'dout-refinar': return refinarDoutrina(a, t.dataset.id);
     case 'forma-comprar': return comprarForma(a, t.dataset.forma, t.dataset.kind);
+    case 'fam-escolher':  famSel = famSel === t.dataset.perfil ? null : t.dataset.perfil; return renderDesenvolvimento(a);
+    case 'fam-cancelar':  famSel = null; return renderDesenvolvimento(a);
     case 'fam-comprar':   return comprarFamiliaridade(a, t.dataset.perfil);
     case 'pl-attr':   return escolherAtributoPL(a, t.dataset.slot, t.dataset.attr);
     case 'pl-ok':     return confirmarPL(a);
@@ -872,6 +893,8 @@ function confirmarPL(a) {
 
 /* ── Familiaridade de Perfil Extra ── */
 function comprarFamiliaridade(a, perfil) {
+  if (famSel !== perfil) return;          // só compra o perfil escolhido e confirmado
+  famSel = null;
   const o = opcoesDeGasto(a).familiaridade;
   const p = o.perfis.find(x => x.perfil === perfil);
   if (!p || p.comprado || p.coberto) return;
