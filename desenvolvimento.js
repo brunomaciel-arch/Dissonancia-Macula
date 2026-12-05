@@ -5,7 +5,7 @@
    · Bônus de Progressão (pág. 46)
    · Traços e Refinamentos do Grimório da Ordem, da Ruína e dos Registros de
      Adrenalina (pág. 34+): a compra cria a Habilidade na aba Habilidades
-   · Doutrinas de Combate (D_M_3, pág. 28–29) e Proficiência/Refinamento de
+   · Doutrinas de Combate (D_M_6, pág. 28–31), Familiaridade de Perfil e Proficiência/Refinamento de
      cada Forma (pág. 22): regras em doutrinas.js
 
    As regras vivem em regras-dev.js (funções puras). Este módulo
@@ -29,7 +29,7 @@ import {
   TRACOS, GRIMORIOS, traco, IMITACAO_DE, IMITACAO_MAX, descricaoDaHabilidade, linhaDeCusto,
 } from './grimorio.js';
 import {
-  DOUTRINAS, doutrina, doutrinasAdquiridas, PROFICIENCIA_FORMA,
+  DOUTRINAS, doutrina, doutrinasAdquiridas, PROFICIENCIA_FORMA, ASSINATURAS, CUSTO_FAMILIARIDADE,
   CUSTO_REF_DOUTRINA, DOUTRINA_PRIMEIRA_PD, DOUTRINA_SEGUNDA_PD, SEGUNDA_FORMA_PD, TROCA_DOUTRINA,
 } from './doutrinas.js';
 
@@ -163,6 +163,7 @@ function htmlGastos(a) {
         ${linha('traco',    'Novo Traço',                             `${tracos} / ${TRACOS_MAX} Traços (o Traço Inicial é grátis)`, op.traco)}
         ${linha('refTraco', 'Refinamento de Traço',                   `${c.refTraco} / ${tracos} (1 por Traço)`,                      op.refTraco)}
         ${linhasDeForma(a, op.formas)}
+        ${linhaFamiliaridade(op.familiaridade)}
         ${linha('pl',       pl >= PL_MAX ? 'Potencial Latente' : `Potencial Latente — ${pl + 1}º aumento`,
                             pl >= PL_MAX ? `${pl} / ${PL_MAX} aumentos` : `${pl} / ${PL_MAX} · ${ganho}`, op.pl)}
       </div>
@@ -209,6 +210,25 @@ function linhasDeForma(a, formas) {
         ${btn('ref', f.ref)}
       </div>`;
   }).join('');
+}
+
+/* ── Familiaridade de Perfil Extra (opcional): 1 PD por perfil, libera a Assinatura ── */
+function linhaFamiliaridade(o) {
+  const nomes = o.perfis.filter(p => p.comprado).map(p => p.perfil).join(' · ');
+  const chip = p => {
+    const A = ASSINATURAS[p.perfil];
+    if (p.comprado) return `<span class="dev-chip dev-chip--tem" title="Assinatura: ${esc(A.manobra)}">✓ ${esc(p.perfil)}</span>`;
+    if (p.coberto)  return `<span class="dev-chip dev-chip--off" title="Já liberado pela Proficiência da sua Forma">${esc(p.perfil)} <small>Forma</small></span>`;
+    return `<button class="dev-chip" data-act="fam-comprar" data-perfil="${esc(p.perfil)}" ${o.ok ? '' : 'disabled'}
+              title="${esc(o.ok ? `Libera a Assinatura ${A.manobra} · ${CUSTO_FAMILIARIDADE} PD` : o.motivo)}">${esc(p.perfil)}</button>`;
+  };
+  return `
+    <div class="dev-row dev-row--fam${o.ok ? '' : ' dev-row--off'}">
+      <span class="dev-row__cost">${CUSTO_FAMILIARIDADE} PD</span>
+      <span class="dev-row__name">Familiaridade de Perfil Extra <small>(opcional · por perfil)</small></span>
+      <span class="dev-row__use">Libera a Assinatura do perfil, sem o +1 de dano da Proficiência${nomes ? ` · ${esc(nomes)}` : ''}${!o.ok && o.motivo ? ` <small>· ${esc(o.motivo)}</small>` : ''}</span>
+      <div class="dev-chips dev-fam">${o.perfis.map(chip).join('')}</div>
+    </div>`;
 }
 
 /* ── Primeira / Segunda Doutrina ── */
@@ -271,9 +291,9 @@ function htmlDoutrinas(a) {
         <button class="dev-buy" data-act="dout-comprar" data-id="${D.id}" ${tem.has(D.id) || !o.ok ? 'disabled' : ''}>
           ${tem.has(D.id) ? 'Adquirida' : o.custo ? `Adquirir · ${o.custo} PD` : 'Escolher'}</button>
       </div>
-      <p class="grim-item__custo">${esc(D.foco)}</p>
       <p class="grim-item__tec"><b>Princípio — ${esc(D.principio.nome)}</b> <small>(passivo enquanto ativa)</small>: ${esc(D.principio.texto)}</p>
-      <p class="grim-item__tec"><b>Manobra — ${esc(D.manobra.nome)}</b> <small>(Custo: ${esc(D.manobra.custo)} | Recarga: ${esc(D.manobra.recarga)})</small>: ${esc(D.manobra.texto)}</p>
+      <p class="grim-item__tec"><b>Manobra — ${esc(D.manobra.nome)}</b> <small>(Custo: ${esc(D.manobra.custo)}${D.manobra.duracao ? ` | Duração: ${esc(D.manobra.duracao)}` : ''} | Recarga: ${esc(D.manobra.recarga)})</small>: ${esc(D.manobra.texto)}</p>
+      <p class="grim-item__tec grim-item__frag"><b>Fragilidade — ${esc(D.fragilidade.nome)}</b> <small>(em vigor enquanto ativa)</small>: ${esc(D.fragilidade.texto)}</p>
       <details class="grim-item__ref"><summary>Refinamento — ${esc(D.refinamento.nome)} (${CUSTO_REF_DOUTRINA} PD)</summary><p>${esc(D.refinamento.texto)}</p></details>
     </div>`).join('');
   return `
@@ -428,6 +448,7 @@ function htmlHistorico(a) {
     if (e.tipo === 'formaProf') return `Proficiência — ${esc(e.forma || '')}`;
     if (e.tipo === 'formaRef')  return `Refinamento de Forma — ${esc(e.forma || '')}`;
     if (e.tipo === 'doutrina')  return `${e.custo ? 'Segunda' : 'Primeira'} Doutrina — ${esc(doutrina(e.doutrinaId)?.nome || e.doutrinaId)}`;
+    if (e.tipo === 'familiaridade') return `Familiaridade de Perfil — ${esc(e.perfil || '')} <small>(${esc(ASSINATURAS[e.perfil]?.manobra || '')})</small>`;
     if (e.tipo === 'refDoutrina') return `Refinamento de Doutrina — ${esc(doutrina(e.doutrinaId)?.refinamento.nome || '')} <small>(${esc(doutrina(e.doutrinaId)?.nome || '')})</small>`;
     const attrs = Object.entries(e.attrs || {}).map(([k, v]) => `+${v} ${k.toUpperCase()}`).join(', ');
     return `Potencial Latente — ${e.n}º <small>(+${e.vida || 0} Vida${attrs ? `, ${attrs}` : ''})</small>`;
@@ -627,6 +648,7 @@ function onClick(e) {
     case 'dout-comprar': return adquirirDoutrina(a, t.dataset.id);
     case 'dout-refinar': return refinarDoutrina(a, t.dataset.id);
     case 'forma-comprar': return comprarForma(a, t.dataset.forma, t.dataset.kind);
+    case 'fam-comprar':   return comprarFamiliaridade(a, t.dataset.perfil);
     case 'pl-attr':   return escolherAtributoPL(a, t.dataset.slot, t.dataset.attr);
     case 'pl-ok':     return confirmarPL(a);
     case 'pl-cancel': plRascunho = null; return renderDesenvolvimento(a);
@@ -845,6 +867,17 @@ function confirmarPL(a) {
   plRascunho = null;
   const resumo = Object.entries(deltas).map(([k, d]) => `+${d} ${k.toUpperCase()}`).join(', ');
   avisar(`Potencial Latente ${n}º: +${g.vida} Vida, ${resumo}.`, 'success');
+  persistir(a);
+}
+
+/* ── Familiaridade de Perfil Extra ── */
+function comprarFamiliaridade(a, perfil) {
+  const o = opcoesDeGasto(a).familiaridade;
+  const p = o.perfis.find(x => x.perfil === perfil);
+  if (!p || p.comprado || p.coberto) return;
+  if (!o.ok) return avisar(o.motivo || 'Compra indisponível.', 'error');
+  a.devLog.push({ id: novoId(), tipo: 'familiaridade', perfil, custo: CUSTO_FAMILIARIDADE, ts: Date.now() });
+  avisar(`Familiaridade com ${perfil}: ${CUSTO_FAMILIARIDADE} PD — Assinatura ${ASSINATURAS[perfil].manobra} liberada.`, 'success');
   persistir(a);
 }
 

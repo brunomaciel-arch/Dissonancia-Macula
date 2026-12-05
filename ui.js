@@ -18,7 +18,7 @@ import { openForja } from './forja.js';
 import { initDesenvolvimento, renderDesenvolvimento, devolverPorHabilidade } from './desenvolvimento.js';
 import { calcProgressao, somarDadosBase } from './regras-dev.js';
 import {
-  initDoutrinasUI, renderDoutrinaBloco, modificadoresDeAtaque, dadosExtrasDeDano,
+  initDoutrinasUI, renderDoutrinaBloco, opcoesDeAtaque, dadosExtrasDeDano,
   htmlChipAssinatura, htmlPainelAssinatura, assinaturaAberta, alternarAssinatura, rolarAssinatura, salvarCampoArma,
 } from './doutrinas-ui.js';
 import { doutrinaAtiva, bonusDeProficiencia } from './doutrinas.js';
@@ -403,8 +403,8 @@ function populateTab2(agent) {
   const initVal = $('#initiative-val');
   if (initVal) initVal.textContent = calcInitiativeMod(agent);
   const initForm = $('.initiative-formula');
-  if (initForm) initForm.textContent = doutrinaAtiva(agent)?.id === 'agitacao'
-    ? '2d10 + INS + Peso da Arma (Agitação: −1 de penalidade, máx. +1)' : '2d10 + INS + Peso da Arma';
+  if (initForm) initForm.textContent = doutrinaAtiva(agent)?.id === 'impulso'
+    ? '2d10 + INS + Peso da Arma (Impulso: −1 de penalidade, máx. +1)' : '2d10 + INS + Peso da Arma';
 
   // Doutrina de Combate (Princípio, Manobra, Reações)
   renderDoutrinaBloco(agent);
@@ -542,18 +542,18 @@ export function renderWeapons(agent) {
     // Rolar ataque: 2d10 + atributo + bônus extra
     atkBtn.addEventListener('click', () => {
       const bonus = parseInt(atkInp.value, 10) || 0;
-      // Doutrina: Instinto de Sobrevivência (+1) e Comprometimento (+2, gasto neste ataque)
+      // Doutrina ativa: Princípio (+1), Sobretensão (Vantagem), margem de Axioma e notas da Fragilidade
       rollAttack(item.name || 'Arma', attrValue(), attrSel.value.toUpperCase(), bonus,
-                 { extras: modificadoresDeAtaque(getActiveAgent(), { consumir: true }) });
+                 opcoesDeAtaque(getActiveAgent(), { consumir: true }));
     });
 
     // Rolar dano: dano da arma + atributo + bônus extra
     dmgBtn.addEventListener('click', () => {
       const bonus = parseInt(dmgInp.value, 10) || 0;
-      const extra = dadosExtrasDeDano(getActiveAgent(), { consumir: true });   // Comprometimento: +1d4
+      const extra = dadosExtrasDeDano(getActiveAgent(), { consumir: true });   // Fratura: Sobretensão / Instinto do Limiar (+1d4)
       const profAgora = bonusDeProficiencia(getActiveAgent(), item);
       rollWeapon(`${item.name || 'Arma'} — Dano`, extra ? `${danoEfetivo}${extra.expr}` : danoEfetivo, attrValue(), attrSel.value.toUpperCase(), bonus, {
-        nota: extra ? 'Comprometimento: +1d4 no dano.' : '',
+        nota: extra ? extra.nota : '',
         extras: profAgora ? [{ rotulo: `Proficiência (${profAgora.tipo})`, curto: profAgora.tipo, valor: profAgora.valor }] : [],
       });
     });
@@ -1293,7 +1293,7 @@ export function bindSheetEvents() {
     btn.addEventListener('click', () => {
       setField('charType', btn.dataset.type);
       $$('.char-type-option').forEach(b => b.classList.toggle('active', b === btn));
-      renderDesenvolvimento(getActiveAgent());   // Imitação do Grimório e Instinto do Ardil dependem do Tipo
+      renderDesenvolvimento(getActiveAgent());   // Imitação do Grimório e Instinto do Limiar dependem do Tipo
     });
   });
 

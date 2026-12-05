@@ -5,12 +5,13 @@
    · pág. 17     Distribuição inicial de valores nos atributos
    · pág. 20     Vida inicial (10 + Físico)
    · pág. 46     Bônus de Progressão
-   (D_M_3: Doutrinas e Proficiência/Refinamento de Forma ficam em doutrinas.js)
+   (D_M_6: Doutrinas, Proficiência/Refinamento de Forma e Familiaridade de Perfil ficam em doutrinas.js)
 ════════════════════════════════════════════════════════ */
 
 import {
   doutrinasAdquiridas, proximaDoutrina, pdMinimoDoutrinas, formasElegiveis,
   temProficienciaDaForma, temRefinoDaForma, CUSTO_PROF_FORMA, CUSTO_REF_DOUTRINA,
+  PERFIS, perfisFamiliares, perfisDasFormas, CUSTO_FAMILIARIDADE,
 } from './doutrinas.js';
 
 export const ATTR_KEYS  = ['raz', 'ins', 'pre', 'prs', 'fis'];
@@ -87,7 +88,7 @@ export const TIPOS_COMPRA = {
 
 /** Quantidade de compras por tipo no histórico (devLog). */
 export function contarCompras(log) {
-  const c = { tracoInicial: 0, traco: 0, refTraco: 0, refForma: 0, formaProf: 0, formaRef: 0, doutrina: 0, refDoutrina: 0, pl: 0 };
+  const c = { tracoInicial: 0, traco: 0, refTraco: 0, refForma: 0, formaProf: 0, formaRef: 0, doutrina: 0, refDoutrina: 0, familiaridade: 0, pl: 0 };
   for (const e of (log || [])) if (e && c[e.tipo] !== undefined) c[e.tipo]++;
   return c;
 }
@@ -145,7 +146,28 @@ export function opcoesDeGasto(agente) {
     doutrina: opcaoDoutrina(agente, disp),
     refDoutrina: opcaoRefDoutrina(agente, disp),
     formas: opcoesDeForma(agente, disp),
+    familiaridade: opcaoFamiliaridade(agente, disp),
   };
+}
+
+/**
+ * Familiaridade de Perfil Extra (opcional): 1 PD por perfil adicionado.
+ * Libera a Assinatura daquele perfil. Perfis já cobertos pela Proficiência
+ * das Formas não precisam dela (ficam bloqueados na escolha).
+ */
+function opcaoFamiliaridade(agente, disp) {
+  const familiares = perfisFamiliares(agente);
+  const cobertos   = perfisDasFormas(agente);
+  const perfis = PERFIS.map(perfil => ({
+    perfil,
+    comprado: familiares.includes(perfil),
+    coberto:  cobertos.includes(perfil),
+  }));
+  const livres = perfis.filter(p => !p.comprado && !p.coberto).length;
+  let ok = true, motivo = '';
+  if (!livres)                          { ok = false; motivo = 'Todos os perfis já estão liberados'; }
+  else if (disp < CUSTO_FAMILIARIDADE)  { ok = false; motivo = `Faltam ${CUSTO_FAMILIARIDADE - disp} PD`; }
+  return { custo: CUSTO_FAMILIARIDADE, usado: familiares.length, limite: PERFIS.length, ok, motivo, perfis };
 }
 
 /** Primeira Doutrina (grátis, liberada com 3 PD) ou Segunda (2 PD, liberada com 14 PD). */

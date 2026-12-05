@@ -4677,7 +4677,7 @@ select.field-select option {
 .sig-chip:hover { background: var(--magenta-glow); }
 .sig-chip--off { background: transparent; border-color: var(--border-mid); color: var(--text-dim); }
 .sig-chip--nd  { background: transparent; border-style: dashed; border-color: var(--border-mid); color: var(--text-dim); }
-.sig-chip--inst { border-color: var(--gold-dim); color: var(--gold); background: rgba(255, 214, 0, 0.08); }
+.sig-chip--fam { border-color: var(--gold-dim); color: var(--gold); background: rgba(255, 214, 0, 0.08); }
 .weapon-row .weapon-sig { grid-column: 1 / -1; grid-row: 2; margin-top: 8px; }
 .sig-painel {
   padding: 10px 12px; border: 1px solid var(--magenta-dim); border-radius: var(--radius-sm);
@@ -4723,3 +4723,20 @@ select.field-select option {
 .roll-result__dice { flex-wrap: wrap; row-gap: 2px; }
 .roll-mod--dout { font-size: 0.8em; white-space: nowrap; }
 .weapon-prof { margin-left: 4px; color: var(--green); font-weight: 700; }
+.roll-die--descartado { opacity: 0.35; text-decoration: line-through; transform: scale(0.8); }
+
+/* ── D_M_6: Fragilidade, condições do turno, "valendo agora" e Familiaridade de Perfil ── */
+.dout-sec--frag { border-left-color: var(--red); }
+.dout-sec--frag .dout-sec__t small { color: var(--red); }
+.dout-sec--cond { gap: 6px; }
+.dout-agora {
+  margin: 0; padding: 6px 10px; border-radius: var(--radius-md);
+  font-family: var(--font-mono); font-size: 0.66rem; color: var(--cyan);
+  background: var(--cyan-glow); border: 1px solid var(--border);
+}
+.dout-agora--nada { color: var(--text-dim); background: transparent; }
+.grim-item__frag b { color: var(--red); }
+.dev-row--fam { grid-template-columns: 56px minmax(0, 1.3fr) minmax(0, 1.7fr); }
+.dev-row--fam .dev-fam { grid-column: 2 / -1; }
+.dev-chip--tem { border-color: var(--gold-dim); color: var(--gold); cursor: default; }
+.dev-chip--off { opacity: 0.45; cursor: default; }

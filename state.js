@@ -3,7 +3,7 @@
    ══════════════════════════════════════════════════════ */
 
 import { pdGastos, pdDisponiveis, calcProgressao, contarCompras, plLegado, PD_ACUMULADO_MAX, pdMinimo } from './regras-dev.js';
-import { doutrinasAdquiridas, doutrina, pesoNaIniciativa, PROFICIENCIA_FORMA, temProficienciaDaForma, temRefinoDaForma } from './doutrinas.js';
+import { doutrinasAdquiridas, doutrina, pesoNaIniciativa, PROFICIENCIA_FORMA, temProficienciaDaForma, temRefinoDaForma, migrarDoutrinasLegadas } from './doutrinas.js';
 
 const STORAGE_KEY = 'limiar_agents';
 
@@ -60,7 +60,7 @@ function createDefaultAgent(name = 'Novo Personagem', title = '') {
     devLog:             [],  // compras de PD: [{ id, tipo, custo, n?, vida?, attrs?, ts }]
     distribInicial:     false, // distribuição inicial 4/3/2/2/1 já aplicada (pág. 17)
     progUsos:           {},  // usos já gastos dos Bônus de Progressão: { b3: 1, … }
-    doutrinaAtiva:      '',  // 'agitacao' | 'serenidade' | 'ardil' (só uma ativa por vez)
+    doutrinaAtiva:      '',  // 'eixo' | 'fio' | 'egide' | 'contrapeso' | 'impulso' | 'sintese' | 'fratura' (só uma ativa)
 
     // Aba 2 — Histórico de rolagens (persistido)
     rollHistory: [],         // [{ skill, d1, d2, mod, total, ts }]
@@ -171,7 +171,10 @@ function mergeWithDefaults(agent) {
   merged.devLog   = Array.isArray(agent.devLog) ? agent.devLog.filter(e => e && typeof e === 'object') : [];
   merged.progUsos = (agent.progUsos && typeof agent.progUsos === 'object' && !Array.isArray(agent.progUsos)) ? agent.progUsos : {};
   merged.distribInicial = agent.distribInicial === true;
-  // Fichas antigas: o PD acumulado nunca pode ser menor que o que já foi gasto em Potencial Latente
+  // Escolas antigas (Agitação, Serenidade, Ardil) → escolas do livro D_M_6
+  merged.doutrinaAtiva = agent.doutrinaAtiva;
+  migrarDoutrinasLegadas(merged);
+  // Fichas antigas: o PD acumulado nunca pode ser menor que o que já foi gasto nem que os marcos das Doutrinas
   merged.devDesenvolvimento = Math.max(Math.min(merged.devDesenvolvimento || 0, PD_ACUMULADO_MAX), pdMinimo(merged));
   // Doutrina ativa: só vale se o personagem a possui
   if (typeof merged.doutrinaAtiva !== 'string' || !doutrinasAdquiridas(merged).some(d => d.id === merged.doutrinaAtiva)) merged.doutrinaAtiva = '';
@@ -254,7 +257,7 @@ export function calcInitiativeMod(agent) {
   const weapon = (agent.equipment || []).find(e => e.id === agent.initiativeWeaponId);
   // O Peso é o modificador de Iniciativa da tabela de armas (Desarmado +1, Leve +0,
   // Médio −1, Pesado −2): já traz o sinal, então é SOMADO. Subtraí-lo inverteria o sinal.
-  // Doutrina da Agitação (Aposta de Ruptura): reduz a penalidade de Peso em 1, máximo +1
+  // Doutrina do Impulso (Ímpeto Cinético): reduz a penalidade de Peso em 1, máximo +1
   return agent.attrs.ins + pesoNaIniciativa(agent, parseWeaponWeight(weapon?.weaponWeight));
 }
 

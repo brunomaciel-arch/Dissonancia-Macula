@@ -71,7 +71,8 @@ function buildModStr(mod, bonus) {
    nota: texto (ou função da qualidade) exibido sob o resultado e enviado ao Discord. */
 function sgn(n) { return n >= 0 ? `+${n}` : `${n}`; }
 
-function rolar2d10({ rotulo, base, baseRotulo, extras = [], nota = '', axiomaExpandido = false, flags = {} }) {
+/* vantagem: rola 3d10 e fica com os 2 maiores (o livro não detalha a rolagem; ver README). */
+function rolar2d10({ rotulo, base, baseRotulo, extras = [], nota = '', axiomaExpandido = false, vantagem = false, flags = {} }) {
   if (_rolling) return;
   _rolling = true;
 
@@ -92,14 +93,20 @@ function rolar2d10({ rotulo, base, baseRotulo, extras = [], nota = '', axiomaExp
     f++;
     if (f < FRAMES) return;
     clearInterval(ticker);
-    const d1    = rand(1, 10);
-    const d2    = rand(1, 10);
+    let d1 = rand(1, 10);
+    let d2 = rand(1, 10);
+    let descartado = null;
+    if (vantagem) {                       // 3d10, ficam os 2 maiores
+      const tres = [d1, d2, rand(1, 10)].sort((x, y) => y - x);
+      [d1, d2, descartado] = tres;
+    }
     const total = d1 + d2 + mod + panelBonus;
 
     let diceHtml = `
       <span class="roll-die">${d1}</span>
       <span class="roll-sep">+</span>
       <span class="roll-die">${d2}</span>
+      ${descartado != null ? `<span class="roll-die roll-die--descartado" title="Vantagem: dado descartado">${descartado}</span>` : ''}
       <span class="roll-sep">+</span>
       <span class="roll-mod">${baseRotulo ? `${baseRotulo} ` : ''}${sgn(base)}</span>`;
     extras.forEach(e => { if (e.valor) diceHtml += `<span class="roll-sep">+</span><span class="roll-mod${e.rotulo === 'Bônus' ? '' : ' roll-mod--dout'}" title="${e.rotulo} ${sgn(e.valor)}">${e.curto ?? e.rotulo} ${sgn(e.valor)}</span>`; });
@@ -107,11 +114,12 @@ function rolar2d10({ rotulo, base, baseRotulo, extras = [], nota = '', axiomaExp
 
     const { q, nota: notaFinal } = showResult(rotulo, d1, d2, buildModStr(mod, panelBonus), total, diceHtml, { nota, axiomaExpandido });
 
-    const entry = { skill: rotulo, d1, d2, mod, bonus: panelBonus, total, ts: Date.now(), ...flags };
+    const entry = { skill: vantagem ? `${rotulo} (Vantagem)` : rotulo, d1, d2, mod, bonus: panelBonus, total, ts: Date.now(), ...flags };
     pushRollHistory(entry);
     populateRollHistory(getActiveAgent());
+    const notaDiscord = vantagem ? `Vantagem: 3d10 (${d1}, ${d2}, ${descartado}), ficam os 2 maiores.${notaFinal ? ' ' + notaFinal : ''}` : notaFinal;
     sendRoll(rotulo, d1, d2, mod, panelBonus, total, false, null, false,
-             { qualidade: q.label, nota: notaFinal, mods: extras.filter(e => e.valor) });
+             { qualidade: q.label, nota: notaDiscord, mods: extras.filter(e => e.valor) });
 
     _rolling = false;
   }, MS);
@@ -123,7 +131,7 @@ export function rollSkill(skillName, formula, opts = {}) {
   rolar2d10({
     rotulo: opts.rotulo || skillName,
     base: agent ? calcSkillMod(agent, formula) : 0,
-    extras: opts.extras || [], nota: opts.nota || '',
+    extras: opts.extras || [], nota: opts.nota || '', vantagem: !!opts.vantagem,
   });
 }
 
@@ -265,7 +273,7 @@ export function rollAttack(itemName, attrValue, attrName, extraBonus, opts = {})
   rolar2d10({
     rotulo: opts.rotulo || `${itemName} — Ataque`,
     base: attrValue, baseRotulo: attrName,
-    extras, nota: opts.nota || '', axiomaExpandido: !!opts.axiomaExpandido,
+    extras, nota: opts.nota || '', axiomaExpandido: !!opts.axiomaExpandido, vantagem: !!opts.vantagem,
     flags: { attack: true },
   });
 }
