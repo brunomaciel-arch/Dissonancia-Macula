@@ -35,6 +35,7 @@ import {
   addAbility, updateAbilityField, removeAbility,
   addNote, updateNoteField, removeNote,
   setPhotoOffset, setPhoto, setSaveErrorListener, replaceAllAgentsSilently,
+  setFieldDeferred, flushPendingSave, flushWrites,
   clearRollHistory,
   getTheme, setTheme,
   getFormaOptions, getMarketOptions, normalizeWeaponWeight,
@@ -142,7 +143,7 @@ export function openSheet(id) {
   attachCampaign(agent); // sincroniza e passa a receber concessões do mestre (se vinculada)
 }
 
-export function closeSheet() { detachCampaign(); showView('roster'); renderRoster(); }
+export function closeSheet() { flushPendingSave(); flushWrites(); detachCampaign(); showView('roster'); renderRoster(); }
 
 /** Re-renderiza o que uma concessão do mestre pode ter alterado. */
 /** Atualiza tudo o que depende de PD, atributos e Vida depois de uma compra de Desenvolvimento. */
@@ -188,7 +189,12 @@ function refreshAfterGrant() {
   populateInitiativeWeaponSelect(agent);
 }
 export function activateTab(i) {
-  $$('.tab').forEach(t   => t.classList.toggle('active',   Number(t.dataset.tab)   === i));
+  $$('.tab').forEach(t => {
+    const on = Number(t.dataset.tab) === i;
+    t.classList.toggle('active', on);
+    t.setAttribute('aria-selected', on ? 'true' : 'false');
+    t.tabIndex = on ? 0 : -1;   // Tab entra na aba ativa; as setas trocam de aba (a11y.js)
+  });
   $$('.tab-panel').forEach(p => p.classList.toggle('active', Number(p.dataset.panel) === i));
   const agent = getActiveAgent();
   if (i === 2 && agent) { populateTab2(agent); renderWeapons(agent); }
@@ -266,6 +272,7 @@ export function updateSummary(agent) {
   $('#summary-bm-max').textContent    = bmMax;
 
   const pipsEl = $('#summary-fonte-pips');
+  pipsEl.setAttribute('aria-label', `Fonte ${agent.fonteCur} de 10`);
   pipsEl.innerHTML = '';
   for (let i = 0; i < 10; i++) {
     const p = document.createElement('span');
@@ -372,6 +379,8 @@ function renderFontePips(agent) {
     btn.className = `fonte-pip-btn${i < agent.fonteCur ? ' active' : ''}`;
     btn.dataset.index = i;
     btn.textContent   = i + 1;
+    btn.setAttribute('aria-label', `Fonte ${i + 1}`);
+    btn.setAttribute('aria-pressed', i < agent.fonteCur ? 'true' : 'false');
     btn.addEventListener('click', () => {
       const prevFonte = agent.fonteCur;
       const nv = i < agent.fonteCur ? i : i + 1;
@@ -687,7 +696,7 @@ function buildVehicleCard(item) {
   ).join('');
 
   const critHexes = [0, 1, 2].map(i =>
-    `<button class="hex-pip hex-pip--sm hex-pip--red${item.criticalInjuries[i] ? ' active' : ''}" data-crit-index="${i}"></button>`
+    `<button class="hex-pip hex-pip--sm hex-pip--red${item.criticalInjuries[i] ? ' active' : ''}" data-crit-index="${i}" aria-label="Lesão crítica ${i + 1}" title="Lesão crítica ${i + 1}"></button>`
   ).join('');
 
   card.innerHTML = `
@@ -1050,7 +1059,7 @@ function bindLogbook() {
   // Title input
   $('#logbook-entry-title').addEventListener('input', e => {
     if (!_activeNoteId) return;
-    updateNoteField(_activeNoteId, 'title', e.target.value);
+    updateNoteField(_activeNoteId, 'title', e.target.value, { deferred: true });
     // Update sidebar title live
     const li = $(`.logbook-item[data-note-id="${_activeNoteId}"]`);
     if (li) {
@@ -1064,7 +1073,7 @@ function bindLogbook() {
   // Content textarea
   $('#logbook-entry-content').addEventListener('input', e => {
     if (!_activeNoteId) return;
-    updateNoteField(_activeNoteId, 'content', e.target.value);
+    updateNoteField(_activeNoteId, 'content', e.target.value, { deferred: true });
   });
 }
 
@@ -1162,10 +1171,14 @@ export function bindSheetEvents() {
     el.addEventListener(ev, () => {
       const field = el.dataset.field;
       if (!field) return;
+      // Texto longo digitado (História, Condições): grava com atraso, sem travar a digitação
+      if (el.tagName === 'TEXTAREA') { setFieldDeferred(field, el.value); return; }
       const numFields = ['vidaCur','vidaMax','bmCur','rd','credits','age','birthdate'];
       const val = numFields.includes(field) ? Number(el.value) : el.value;
-      setField(field, val);
+      // Vida atual passa pelos limites da regra (−10 até a Vida máxima)
+      if (field === 'vidaCur') setVidaCur(val); else setField(field, val);
       const agent = getActiveAgent();
+      if (field==='vidaCur') el.value = agent.vidaCur;   // mostra o valor já limitado
       if (field==='vidaCur'||field==='vidaMax') { updateVidaBar(agent); updateSummary(agent); }
       if (field==='bmCur')  { setBmCur(val); updateBmBar(agent); updateSummary(agent); }
       if (field==='name')   { $('#sheet-agent-name').textContent = val||'—'; }
@@ -1311,8 +1324,7 @@ export function bindSheetEvents() {
     });
   });
 
-  // ── Condições Ativas ──
-  $('#active-conditions')?.addEventListener('input', e => setField('activeConditions', e.target.value));
+  // ── Condições Ativas ── (gravadas pelo data-field="activeConditions", com atraso)
 
   // ── Arsenal: adicionar item ──
   $('#btn-add-equipment').addEventListener('click', () => {
@@ -1827,17 +1839,17 @@ function bindPhotoDrag() {
     if (input) input.value = scale;
   }
 
-  function savePosition() {
+  function savePosition(deferred = false) {
     const pos   = photo.style.objectPosition.match(/([\d.]+)%\s+([\d.]+)%/);
     const scale = parseFloat(photo.style.transform?.match(/scale\(([\d.]+)\)/)?.[1] ?? 1);
-    if (pos) setPhotoOffset(parseFloat(pos[1]), parseFloat(pos[2]), scale);
+    if (pos) setPhotoOffset(parseFloat(pos[1]), parseFloat(pos[2]), scale, { deferred });
   }
 
   // ── Zoom slider ──
   wrapper.addEventListener('input', e => {
     if (e.target.id !== 'photo-zoom-input') return;
     applyZoom(parseFloat(e.target.value));
-    savePosition();
+    savePosition(true);   // o slider dispara dezenas de vezes por segundo
   });
 
   // ── Scroll wheel zoom (só no modo mover) ──
@@ -1849,7 +1861,7 @@ function bindPhotoDrag() {
     const cur  = parseFloat(photo.style.transform?.match(/scale\(([\d.]+)\)/)?.[1] ?? 1);
     const next = Math.max(1, Math.min(3, cur + (e.deltaY < 0 ? 0.1 : -0.1)));
     applyZoom(next);
-    savePosition();
+    savePosition(true);
   }, { passive: false });
 
   // ── Mouse drag (só no modo mover) ──

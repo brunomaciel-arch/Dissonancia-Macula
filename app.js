@@ -6,6 +6,7 @@
 import { renderRoster, bindRosterEvents, bindSheetEvents, showView, reduzirFotosPesadas } from './ui.js';
 import { bindSkillRolls } from './dice.js';
 import { getTheme, applyTheme } from './state.js';
+import { initA11y } from './a11y.js';
 
 /* ══════════════════════════
    INICIALIZAÇÃO
@@ -34,6 +35,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // 5b. Fotos antigas muito pesadas são reduzidas em segundo plano (liberam espaço no navegador)
   reduzirFotosPesadas().then(() => renderRoster()).catch(e => console.warn('[Fotos]', e));
+
+  // 5c. Acessibilidade (teclado, leitor de tela, diálogos) e modo offline (service worker)
+  initA11y();
 
   // 6. Prevenir perda acidental ao fechar a aba com ficha aberta
   window.addEventListener('beforeunload', (e) => {

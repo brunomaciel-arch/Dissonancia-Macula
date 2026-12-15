@@ -229,6 +229,28 @@ Botão **☠ Forja de Ameaças** no cabeçalho do Modo Mestre. Informe o número
 
 ## Persistência de Dados
  
-Todos os dados são salvos automaticamente no `localStorage` do navegador a cada alteração. Nada é enviado para a internet, exceto as mensagens de webhook do Discord (quando configurado) e as fichas que você escolher vincular a uma campanha.
+Todos os dados são salvos automaticamente no `localStorage` do navegador. A ficha muda na memória na hora e é gravada no disco logo em seguida: campos de texto longo (História, Condições, Logbook) e o zoom da foto gravam ~0,4 s depois da última tecla, e os cliques gravam ~0,15 s depois, juntando cliques seguidos numa gravação só. Trocar de ficha, voltar à central, fechar ou esconder a aba grava na hora o que estiver pendente. Nada é enviado para a internet, exceto as mensagens de webhook do Discord (quando configurado), as fichas ligadas a uma campanha e, com conta, a cópia das fichas na nuvem.
+
+---
+
+## Desempenho, offline e instalação como app
+
+- **Sem internet:** um service worker (`sw.js`) guarda o site no aparelho. Com internet ele sempre busca a versão mais nova; sem internet, abre a cópia guardada. As fichas já ficam no aparelho, então dá para jogar offline (Discord, campanha e nuvem voltam quando a conexão voltar).
+- **Instalar como app:** no Android (Chrome) use "Instalar app"; no iPhone (Safari) use Compartilhar → "Adicionar à Tela de Início". O ícone e o nome vêm de `manifest.webmanifest` e da pasta `icons/`.
+- **Carregamento:** as fontes vêm por `<link>` no `index.html` (antes eram `@import` dentro do CSS, em cadeia) e os módulos JS são pré-carregados em paralelo (`modulepreload`).
+- Ao mudar a lista de arquivos do site, atualize a lista `SHELL` e a versão `CACHE` no topo de `sw.js`.
+
+---
+
+## Acessibilidade
+
+O site segue as diretrizes WCAG 2.2 (nível AA) no que foi possível sem mudar o visual. A lógica fica em `a11y.js`:
+
+- **Teclado:** todos os botões mostram o foco; as abas trocam com ← → Home End; os cards da central, os do Modo Mestre e a área da foto abrem com Enter ou Espaço; o link "Pular para o conteúdo" aparece ao apertar Tab.
+- **Diálogos:** abrem com o foco no primeiro campo, o Tab fica dentro deles, Esc fecha e o foco volta ao botão que abriu.
+- **Leitor de tela:** botões só com ícone, campos das tabelas (inclusive os criados pela Forja e pelo Rastreador de Iniciativa) e os hexágonos têm nome; botões de alternar anunciam se estão marcados; o resultado das rolagens e os avisos são lidos automaticamente.
+- **Contraste:** o texto apagado (`--text-dim`) dos três temas passou a ter contraste mínimo de 4,5:1.
+- **Celular:** quando o painel de rolagem está fora da tela, o resultado aparece numa faixa fixa no rodapé (toque para ir até o painel). No iPhone os campos usam 16 px para o Safari não dar zoom sozinho ao tocar; o site respeita o entalhe da tela e as áreas de toque têm tamanho mínimo.
+- **Preferências do sistema:** com "reduzir movimento" ligado, o glitch e as animações param; o modo de alto contraste do Windows mantém bordas e foco visíveis.
  
 Para garantir que os dados não sejam perdidos, use a função **Exportar .json** regularmente como backup. Fichas podem ser transferidas entre dispositivos ou navegadores por meio da importação do arquivo exportado.

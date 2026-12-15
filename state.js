@@ -304,8 +304,14 @@ export function getMarketOptions(current) {
   return opts;
 }
 
-/* ── LOCALSTORAGE ── */
-export function loadAllAgents() {
+/* ── LOCALSTORAGE ──
+   Desempenho: a lista de fichas fica em memória (_cache) depois da primeira
+   leitura. Antes, cada tecla fazia JSON.parse de TODAS as fichas (fotos inclusas)
+   e rodava as migrações de novo. O cache é descartado quando outra aba grava
+   (evento "storage") ou quando uma gravação falha, e então tudo é relido do disco. */
+let _cache = null;
+
+function readFromStorage() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return [];
@@ -315,6 +321,21 @@ export function loadAllAgents() {
   } catch (e) { console.error('[State] load:', e); return []; }
 }
 
+export function loadAllAgents() {
+  flushPendingSave();   // garante que uma edição adiada já esteja gravada antes de qualquer leitura
+  if (!_cache) _cache = readFromStorage();
+  return [..._cache];   // cópia da lista: quem chama pode dar push/filter sem mexer no cache
+}
+
+/** Outra aba deste site gravou fichas: a próxima leitura vem do disco. */
+try {
+  window.addEventListener('storage', e => {
+    if (e.key !== STORAGE_KEY && e.key !== null) return;
+    if (_writeTimer) flushWrites();   // a edição desta aba, ainda não gravada, não se perde
+    _cache = null;
+  });
+} catch { /* fora do navegador (testes) */ }
+
 /** Ouvintes de qualquer gravação local (usado pela sincronização da conta). */
 const _changeListeners = [];
 export function addChangeListener(fn) { _changeListeners.push(fn); }
@@ -323,12 +344,43 @@ export function addChangeListener(fn) { _changeListeners.push(fn); }
 let _saveErrorListener = null;
 export function setSaveErrorListener(fn) { _saveErrorListener = fn; }
 
-function saveAllAgents(agents, { silent = false, notify = true } = {}) {
-  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(agents)); }
+/* Gravação "por trás" (write-behind): o setItem de todas as fichas custa dezenas de
+   milissegundos num celular, por causa das fotos. Nas edições comuns a lista em memória
+   muda na hora, a tela responde, e o disco é gravado ~150 ms depois, juntando cliques
+   seguidos numa gravação só. Troca de ficha, saída da página e gravações que precisam
+   saber se deram certo (foto, importação, criar e apagar ficha) gravam na hora. */
+const WRITE_BEHIND_MS = 150;
+let _writeTimer = null;
+let _writeNotify = true;
+
+function persist(agents, notify) {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(agents)); return true; }
   catch (e) {
     console.error('[State] save:', e);
+    _cache = null;   // o disco ficou com a versão anterior: a próxima leitura vem de lá
     if (notify && _saveErrorListener) { try { _saveErrorListener(e); } catch { /* ignora */ } }
     return false;
+  }
+}
+
+/** Grava já no disco o que estiver esperando a gravação "por trás". */
+export function flushWrites() {
+  if (!_writeTimer) return true;
+  clearTimeout(_writeTimer); _writeTimer = null;
+  return _cache ? persist(_cache, _writeNotify) : true;
+}
+
+function saveAllAgents(agents, { silent = false, notify = true, deferWrite = false } = {}) {
+  if (deferWrite && !silent) {
+    _cache = agents;
+    _writeNotify = notify;
+    clearTimeout(_writeTimer);
+    _writeTimer = setTimeout(() => { _writeTimer = null; if (_cache) persist(_cache, _writeNotify); }, WRITE_BEHIND_MS);
+  } else {
+    clearTimeout(_writeTimer); _writeTimer = null;   // esta gravação já leva tudo o que estava esperando
+    if (!persist(agents, notify)) return false;
+    // Gravações silenciosas trazem fichas da nuvem ainda não normalizadas: relê do disco na próxima vez.
+    _cache = silent ? null : agents;
   }
   if (!silent) {
     for (const fn of _changeListeners) {
@@ -361,12 +413,13 @@ export function getAgent(id) {
 let _saveListener = null;
 export function setSaveListener(fn) { _saveListener = fn; }
 
-export function saveAgent(updated, { notify = true } = {}) {
+export function saveAgent(updated, { notify = true, immediate = false } = {}) {
+  if (updated === _active) cancelPendingSave();   // esta gravação já leva a edição adiada
   const agents = loadAllAgents();
   const i = agents.findIndex(a => a.id === updated.id);
   if (i === -1) return false;
   agents[i] = { ...updated, updatedAt: Date.now() };
-  const ok = saveAllAgents(agents, { notify });
+  const ok = saveAllAgents(agents, { notify, deferWrite: !immediate });
   if (ok && _saveListener) {
     try { _saveListener(agents[i]); } catch (e) { console.warn('[State] save listener:', e); }
   }
@@ -383,7 +436,7 @@ export function deleteAgent(id) {
 /* ── ACTIVE AGENT ── */
 let _active = null;
 
-export function openAgent(id)      { _active = getAgent(id); return _active; }
+export function openAgent(id)      { flushPendingSave(); flushWrites(); _active = getAgent(id); return _active; }
 export function getActiveAgent()   { return _active; }
 
 export function setField(field, value) {
@@ -391,6 +444,44 @@ export function setField(field, value) {
   _active[field] = value;
   return saveAgent(_active);
 }
+
+/* ── GRAVAÇÃO ADIADA (campos de digitação) ──
+   Texto longo (História, Condições, Logbook) e o zoom da foto mudam a cada tecla
+   ou movimento. A ficha em memória muda na hora; o disco é gravado uma vez, ~400 ms
+   depois da última mudança. Qualquer leitura, gravação normal, troca de ficha ou
+   saída da página grava antes (flushPendingSave), então nada se perde. */
+const DEFER_MS = 400;
+let _pendingTimer = null;
+
+function cancelPendingSave() {
+  if (_pendingTimer) { clearTimeout(_pendingTimer); _pendingTimer = null; }
+}
+
+export function flushPendingSave() {
+  if (!_pendingTimer) return true;
+  cancelPendingSave();
+  return _active ? saveAgent(_active) : true;
+}
+
+function scheduleSave() {
+  cancelPendingSave();
+  _pendingTimer = setTimeout(() => { _pendingTimer = null; if (_active) saveAgent(_active); }, DEFER_MS);
+}
+
+/** Como setField, mas grava no disco com atraso (para campos de texto digitados). */
+export function setFieldDeferred(field, value) {
+  if (!_active) return;
+  _active[field] = value;
+  scheduleSave();
+}
+
+// Fechar a aba, trocar de app no celular ou ir para outra página: grava o que estiver pendente.
+try {
+  const flushAll = () => { flushPendingSave(); flushWrites(); };
+  window.addEventListener('pagehide', flushAll);
+  window.addEventListener('beforeunload', flushAll);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushAll(); });
+} catch { /* fora do navegador */ }
 
 /**
  * Troca a foto do personagem ativo (e zera posição/zoom) numa única gravação.
@@ -404,7 +495,7 @@ export function setPhoto(dataUrl) {
     photoOffsetY: _active.photoOffsetY, photoScale: _active.photoScale,
   };
   Object.assign(_active, { photo: dataUrl, photoOffsetX: 50, photoOffsetY: 50, photoScale: 1 });
-  const ok = saveAgent(_active, { notify: false });
+  const ok = saveAgent(_active, { notify: false, immediate: true });   // precisa saber se coube no armazenamento
   if (!ok) Object.assign(_active, antes);
   return ok;
 }
@@ -460,12 +551,12 @@ export function setFonteCur(value) {
   saveAgent(_active);
 }
 
-export function setPhotoOffset(x, y, scale) {
+export function setPhotoOffset(x, y, scale, { deferred = false } = {}) {
   if (!_active) return;
   _active.photoOffsetX = Math.max(0, Math.min(100, x));
   _active.photoOffsetY = Math.max(0, Math.min(100, y));
   if (scale !== undefined) _active.photoScale = Math.max(1, Math.min(3, scale));
-  saveAgent(_active);
+  if (deferred) scheduleSave(); else saveAgent(_active);
 }
 
 /* ── ROLL HISTORY ── */
@@ -640,10 +731,12 @@ export function addNote() {
   saveAgent(_active);
   return n;
 }
-export function updateNoteField(id, field, value) {
+export function updateNoteField(id, field, value, { deferred = false } = {}) {
   if (!_active) return;
   const n = _active.notes.find(x => x.id === id);
-  if (n) { n[field] = value; saveAgent(_active); }
+  if (!n) return;
+  n[field] = value;
+  if (deferred) scheduleSave(); else saveAgent(_active);
 }
 export function removeNote(id) {
   if (!_active) return;

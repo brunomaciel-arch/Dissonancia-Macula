@@ -5,6 +5,7 @@
 import { getActiveAgent, calcSkillMod, calcInitiativeMod, pushRollHistory } from './state.js';
 import { populateRollHistory } from './ui.js';
 import { sendRoll } from './webhook.js';
+import { showRollDock } from './a11y.js';
 
 const elSkill   = () => document.getElementById('roll-result-skill');
 const elD1      = () => document.getElementById('roll-d1');
@@ -81,6 +82,8 @@ function showResult(skillLabel, d1, d2, modStr, total, diceHtml, opts = {}) {
   if (elQuality()) { elQuality().textContent = q.label; elQuality().className = `roll-result__quality ${q.cls}`; }
   if (elDice() && diceHtml) elDice().innerHTML = diceHtml;
   if (elMod())  elMod().textContent = modStr;
+  // No celular o painel costuma estar fora da tela: mostra o resultado numa faixa fixa
+  showRollDock({ label: skillLabel, total, quality: q.label });
   return { q, nota };
 }
 
