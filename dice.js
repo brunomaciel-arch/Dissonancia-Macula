@@ -73,7 +73,30 @@ function getBonusValue() {
   return parseInt(document.getElementById('roll-bonus-input')?.value ?? '0', 10) || 0;
 }
 
+/* Cor do total de DANO: o dano só vale pelo número, então não leva Axioma/Absurdo/
+   Fluidez/Atrito. Vermelho quando os dados saem no mínimo (todo dado em 1),
+   dourado no dano máximo possível (todo dado no máximo, somando atributo e bônus). */
+function corDoDano(extremo) {
+  if (extremo === 'max') return 'var(--gold)';
+  if (extremo === 'min') return 'var(--red)';
+  return 'var(--text-bright)';
+}
+
 function showResult(skillLabel, d1, d2, modStr, total, diceHtml, opts = {}) {
+  if (opts.dano) {
+    if (elNote()) { elNote().textContent = opts.nota || ''; elNote().hidden = !opts.nota; }
+    if (elSkill())   elSkill().textContent = skillLabel.toUpperCase();
+    if (elTotal())   { elTotal().textContent = total; elTotal().style.color = corDoDano(opts.extremo); }
+    if (elQuality()) {
+      // Na tela só a cor do número muda; o texto vai apenas para o leitor de tela
+      elQuality().textContent = opts.extremo === 'max' ? 'Dano máximo' : opts.extremo === 'min' ? 'Dano mínimo' : '';
+      elQuality().className = 'roll-result__quality sr-only';
+    }
+    if (elDice() && diceHtml) elDice().innerHTML = diceHtml;
+    if (elMod())  elMod().textContent = modStr;
+    showRollDock({ label: skillLabel, total, quality: '' });
+    return { q: null, nota: opts.nota || '' };
+  }
   const q = qualityLabel(d1, d2, total, opts);
   const nota = typeof opts.nota === 'function' ? opts.nota(q) : (opts.nota || '');
   if (elNote()) { elNote().textContent = nota; elNote().hidden = !nota; }
@@ -256,7 +279,12 @@ export function rollWeapon(itemName, damageExpr, attrValue, attrName, extraBonus
     }
   }
   const extras = (opts.extras || []).filter(e => e.valor);   // ex.: Proficiência (+1 do tipo)
-  total += parsed.bonus + (opts.semAtributo ? 0 : attrValue) + extraBonus + extras.reduce((n, e) => n + e.valor, 0);
+  const fixo = parsed.bonus + (opts.semAtributo ? 0 : attrValue) + extraBonus + extras.reduce((n, e) => n + e.valor, 0);
+  total += fixo;
+  // Extremos possíveis desta expressão (dado negativo, ex. "-1d4", inverte o lado)
+  const maxDados = parsed.dice.reduce((n, d) => n + d.count * (d.sign > 0 ? d.sides : -1), 0);
+  const minDados = parsed.dice.reduce((n, d) => n + d.count * (d.sign > 0 ? 1 : -d.sides), 0);
+  const extremo = total === maxDados + fixo ? 'max' : total === minDados + fixo ? 'min' : '';
 
   const d1 = results[0]?.value ?? 1;
   const d2 = results[1]?.value ?? d1;
@@ -279,13 +307,13 @@ export function rollWeapon(itemName, damageExpr, attrValue, attrName, extraBonus
   if (extraBonus !== 0) diceHtml += `<span class="roll-sep">+</span><span class="roll-mod">${extraBonus > 0 ? '+'+extraBonus : extraBonus}</span>`;
   extras.forEach(e => { diceHtml += `<span class="roll-sep">+</span><span class="roll-mod roll-mod--dout" title="${e.rotulo}">${e.curto ?? e.rotulo} ${e.valor > 0 ? '+' + e.valor : e.valor}</span>`; });
 
-  const { nota } = showResult(itemName, d1, d2, '', total, diceHtml, { nota: opts.nota || '' });
+  const { nota } = showResult(itemName, d1, d2, '', total, diceHtml, { nota: opts.nota || '', dano: true, extremo });
 
-  const entry = { skill: itemName, weapon: true, total, ts: Date.now() };
+  const entry = { skill: itemName, weapon: true, total, ts: Date.now(), ...(extremo ? { extremo } : {}) };
   pushRollHistory(entry);
   populateRollHistory(getActiveAgent());
   // Passa allDice e isWeapon=true para o webhook exibir apenas os dados reais
-  sendRoll(itemName, d1, d2, opts.semAtributo ? 0 : attrValue, extraBonus, total, false, results, true, { nota, mods: extras });
+  sendRoll(itemName, d1, d2, opts.semAtributo ? 0 : attrValue, extraBonus, total, false, results, true, { nota, mods: extras, extremo });
 
   _rolling = false;
 }
