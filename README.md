@@ -11,7 +11,6 @@ A tela inicial exibe todos os personagens salvos em formato de cards, cada um mo
  
 - **Modo Mestre** — abre a tela de mestre (veja *Campanhas e Modo Mestre*)
 - **Novo Personagem** — cria uma ficha em branco e a abre automaticamente
-- **Importar** — carrega uma ficha a partir de um arquivo `.json` exportado anteriormente. Se o ID já existir, o site pergunta se deseja substituir ou criar uma cópia
 ---
  
 ## Ficha do Personagem
@@ -96,7 +95,7 @@ Os modificadores aparecem rotulados no resultado, e o efeito da Manobra/Assinatu
  
 **Arsenal (rolagem de ataque e dano)** — todo item do Arsenal que tiver uma expressão de dano válida (ex: `2d6+3`) aparece automaticamente nesta aba. Cada arma tem **um único seletor de atributo**, ao lado do nome, que vale para as duas rolagens, e dois blocos lado a lado (empilhados no celular), cada um com seu próprio campo de bônus extra:
 - **Ataque** — `2d10 + atributo da arma + bônus extra` (soma também o Bônus do Painel de Rolagem, como nas perícias). Usa as mesmas qualidades de rolagem das perícias (Axioma, Absurdo, Fluidez, Atrito)
-- **Dano** — expressão de dano da arma + atributo da arma + bônus extra + **+1 do tipo de dano** (Cortante, Impacto, Perfurante ou Balístico) automático quando a arma é proficiente (marcado como `+1` em verde no bloco de dano). Armas antigas da Forja que guardavam esse +1 no bônus extra foram ajustadas uma única vez para não somar duas vezes
+- **Dano** — expressão de dano da arma + atributo da arma + bônus extra + **+1 do tipo de dano** (Cortante, Impacto, Perfurante ou Balístico) automático quando a arma é proficiente (marcado como `+1` em verde no bloco de dano). Armas antigas da Forja que guardavam esse +1 no bônus extra foram ajustadas uma única vez para não somar duas vezes. O dano não leva Axioma, Absurdo, Fluidez ou Atrito (vale só o número): o total fica **vermelho** quando os dados saem no mínimo (todo dado em 1) e **dourado** no dano máximo possível (todo dado no máximo, somando atributo e bônus). No Discord, a cor do card segue a mesma regra
  
 **Painel de Rolagem** (ao lado das perícias no desktop, abaixo no mobile):
 - **Bônus** — valor fixo somado a cada rolagem enquanto a ficha estiver aberta. Útil para buffs temporários
@@ -141,12 +140,11 @@ Sistema de anotações em formato de entradas de diário, com navegação latera
 - Criação de novas entradas pelo botão dedicado; remoção individual por entrada
 ---
  
-## Exportar e Importar
- 
-O botão **Exportar** abre um modal com duas opções:
- 
-- **.json** — arquivo completo com todos os dados da ficha, incluindo foto em Base64. Usado para reimportar no site e fazer backup
-- **.txt** — ficha formatada para leitura humana. Ideal para compartilhar no Discord, WhatsApp ou imprimir. Contém identidade, status vitais, atributos, desenvolvimento, arsenal, habilidades e anotações
+## Exportar
+
+O botão **Exportar .txt** (no topo da ficha) baixa na hora uma cópia da ficha em texto, formatada para leitura: identidade, status vitais, atributos, desenvolvimento, arsenal, habilidades, anotações e história. Ideal para ler, imprimir ou colar no Discord e no WhatsApp.
+
+O site não importa nem exporta mais arquivos `.json`. Para ter as fichas em outro aparelho ou guardar uma cópia de segurança, use a **Conta** (abaixo): com ela, cada ficha vai para a nuvem e volta em qualquer aparelho.
 ---
  
 ## Integração com Discord (Webhook)
@@ -253,4 +251,4 @@ O site segue as diretrizes WCAG 2.2 (nível AA) no que foi possível sem mudar o
 - **Celular:** quando o painel de rolagem está fora da tela, o resultado aparece numa faixa fixa no rodapé (toque para ir até o painel). No iPhone os campos usam 16 px para o Safari não dar zoom sozinho ao tocar; o site respeita o entalhe da tela e as áreas de toque têm tamanho mínimo.
 - **Preferências do sistema:** com "reduzir movimento" ligado, o glitch e as animações param; o modo de alto contraste do Windows mantém bordas e foco visíveis.
  
-Para garantir que os dados não sejam perdidos, use a função **Exportar .json** regularmente como backup. Fichas podem ser transferidas entre dispositivos ou navegadores por meio da importação do arquivo exportado.
+Para não perder as fichas (limpar o navegador apaga o `localStorage`) e para usá-las em outros aparelhos, entre na **Conta**: as fichas ficam guardadas na nuvem e voltam sozinhas.

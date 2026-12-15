@@ -49,8 +49,12 @@ export async function sendRoll(skillName, d1, d2, mod, bonus, total, isFree = fa
   const agent = getActiveAgent();
   if (!agent?.webhookRolagens) return;
 
-  const label  = extra.qualidade || qualityLabel(d1, d2, total);   // ex.: Axioma expandido do Arco
-  const color  = rollColor(label);
+  // Dano não tem qualidade (Axioma/Absurdo/Fluidez/Atrito): só o número, em dourado
+  // no dano máximo e em vermelho no mínimo.
+  const label  = isWeapon ? '' : (extra.qualidade || qualityLabel(d1, d2, total));   // ex.: Axioma expandido do Arco
+  const color  = isWeapon
+    ? (extra.extremo === 'max' ? 0xffd600 : extra.extremo === 'min' ? 0xff1744 : 0xb0bec5)
+    : rollColor(label);
   const fields = [];
 
   if (!isFree && !isWeapon) {
@@ -123,9 +127,10 @@ export async function sendRoll(skillName, d1, d2, mod, bonus, total, isFree = fa
   }
   if (extra.nota) fields.push({ name: 'Efeito', value: String(extra.nota).slice(0, 1000), inline: false });
 
+  const rodape = isWeapon ? '' : boldLabel;   // dano: só o número (a cor do card marca máximo/mínimo)
   fields.push({
     name:   'TOTAL',
-    value:  `**\`  ${total}  \`**\n${boldLabel}`,
+    value:  `**\`  ${total}  \`**${rodape ? `\n${rodape}` : ''}`,
     inline: false,
   });
 

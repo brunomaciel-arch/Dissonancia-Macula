@@ -28,7 +28,7 @@ import {
   setAttr, stepAttr, setBmCur, setVidaCur,
   setFonteCur, pressActionSource, pressSalvaguarda,
   calcBmMax, calcSkillMod, calcInitiativeMod,
-  exportAgent, exportAgentTxt, importAgentFromFile,
+  exportAgentTxt,
   addEquipment, updateEquipmentField, removeEquipment,
   addVehicle, updateVehicleField, removeVehicle, toggleVehicleCriticalInjury,
   addConsumable, updateConsumableField, stepConsumableQty, removeConsumable,
@@ -458,7 +458,9 @@ export function populateRollHistory(agent) {
   hist.forEach(entry => {
     const li = document.createElement('li');
     li.className = 'roll-history__item';
-    const scoreClass = entry.total >= 19 ? 'score--high' : entry.total >= 12 ? 'score--good' : entry.total <= 6 ? 'score--low' : '';
+    const scoreClass = entry.weapon
+      ? (entry.extremo === 'max' ? 'score--high' : entry.extremo === 'min' ? 'score--low' : '')   // dano: só máximo/mínimo
+      : entry.total >= 19 ? 'score--high' : entry.total >= 12 ? 'score--good' : entry.total <= 6 ? 'score--low' : '';
     li.innerHTML = `<span class="roll-history__name">${esc(entry.skill)}</span>
                     <span class="roll-history__score${scoreClass ? ` ${scoreClass}` : ''}">${entry.total}</span>`;
     list.appendChild(li);
@@ -1098,28 +1100,11 @@ export function confirmDelete() {
   _pendingDeleteId = null;
 }
 
-/* ── Modal: Exportar ── */
-export function showExportModal() {
-  $('#modal-export').hidden = false;
-}
-export function hideExportModal() {
-  $('#modal-export').hidden = true;
-}
-function bindExportModal() {
-  $('#modal-close-export').addEventListener('click', hideExportModal);
-  $('#modal-export').addEventListener('click', e => {
-    if (e.target === e.currentTarget) hideExportModal();
-  });
-  $('#export-btn-json').addEventListener('click', () => {
-    exportAgent();
-    hideExportModal();
-    showToast('Exportado como .json!', 'success');
-  });
-  $('#export-btn-txt').addEventListener('click', () => {
-    exportAgentTxt();
-    hideExportModal();
-    showToast('Exportado como .txt!', 'success');
-  });
+/* ── Exportar: cópia da ficha em texto (.txt) ── */
+function exportarTexto() {
+  flushPendingSave(); flushWrites();   // a cópia leva também a última edição
+  exportAgentTxt();
+  showToast('Ficha copiada em texto (.txt)!', 'success');
 }
 
 /* ════════════════════════════════════
@@ -1143,8 +1128,6 @@ export function bindSheetEvents() {
   // Tabs
   $$('.tab').forEach(t => t.addEventListener('click', () => activateTab(Number(t.dataset.tab))));
 
-  // Exportar modal
-  bindExportModal();
 
   // Header
   $('#btn-back').addEventListener('click', closeSheet);
@@ -1152,7 +1135,7 @@ export function bindSheetEvents() {
   bindConfigModal();
   $('#btn-campaign').addEventListener('click', showCampaignModal);
   bindCampaignModal();
-  $('#btn-export').addEventListener('click', showExportModal);
+  $('#btn-export').addEventListener('click', exportarTexto);
   $('#btn-delete-agent').addEventListener('click', () => { const a=getActiveAgent(); if(a) showDeleteModal(a.id,a.name); });
 
   // ── Foto: novo sistema ──
@@ -1440,17 +1423,6 @@ export function bindRosterEvents() {
   $('#modal-cancel-delete').addEventListener('click', hideDeleteModal);
   $('#modal-confirm-delete').addEventListener('click', e => { if(e.target===e.currentTarget) hideDeleteModal(); });
   $('#modal-confirm-delete-btn').addEventListener('click', confirmDelete);
-
-  $('#btn-import').addEventListener('click', () => $('#import-file-input').click());
-  $('#import-file-input').addEventListener('change', async e => {
-    const file = e.target.files[0];
-    if (!file) return;
-    const result = await importAgentFromFile(file, { onConflict: name => confirm(`"${name}" já existe. Substituir?`) });
-    e.target.value = '';
-    if (!result.success) { showToast('Arquivo inválido.','error'); return; }
-    showToast(`"${result.agent.name}" importado!`,'success');
-    renderRoster();
-  });
 }
 
 /* ════════════════════════════════════

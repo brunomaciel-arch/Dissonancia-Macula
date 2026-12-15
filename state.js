@@ -744,17 +744,7 @@ export function removeNote(id) {
   saveAgent(_active);
 }
 
-/* ── IMPORT / EXPORT ── */
-export function exportAgent(id) {
-  const agent = id ? getAgent(id) : _active;
-  if (!agent) return;
-  const blob = new Blob([JSON.stringify(agent, null, 2)], { type: 'application/json' });
-  const url  = URL.createObjectURL(blob);
-  const a    = document.createElement('a');
-  a.href = url; a.download = `${sanitize(agent.name)}_dissonancia-macula.json`; a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 5000);
-}
-
+/* ── EXPORTAR (cópia da ficha em texto) ── */
 export function exportAgentTxt(id) {
   const agent = id ? getAgent(id) : _active;
   if (!agent) return;
@@ -905,35 +895,6 @@ export function exportAgentTxt(id) {
   a.download     = `${sanitize(agent.name)}_dissonancia-macula.txt`;
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 5000);
-}
-
-export function importAgent(rawData, options = {}) {
-  if (!rawData || typeof rawData !== 'object') return { success: false, agent: null, conflict: false };
-  const agent   = mergeWithDefaults(rawData);
-  const agents  = loadAllAgents();
-  const idx     = agents.findIndex(a => a.id === agent.id);
-  if (idx !== -1) {
-    const replace = options.onConflict ? options.onConflict(agents[idx].name) : false;
-    if (replace) {
-      agents[idx] = { ...agent, updatedAt: Date.now() };
-      saveAllAgents(agents);
-      return { success: true, agent: agents[idx], conflict: true };
-    }
-    agent.id = generateId();
-  }
-  agents.push(agent);
-  saveAllAgents(agents);
-  return { success: true, agent, conflict: false };
-}
-
-export async function importAgentFromFile(file, options = {}) {
-  return new Promise(resolve => {
-    if (!file || file.type !== 'application/json') { resolve({ success: false, agent: null, conflict: false }); return; }
-    const r = new FileReader();
-    r.onload  = e => { try { resolve(importAgent(JSON.parse(e.target.result), options)); } catch { resolve({ success: false, agent: null, conflict: false }); } };
-    r.onerror = () => resolve({ success: false, agent: null, conflict: false });
-    r.readAsText(file);
-  });
 }
 
 function sanitize(name) {

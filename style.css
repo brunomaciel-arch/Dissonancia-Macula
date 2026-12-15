@@ -2046,72 +2046,6 @@ input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; }
 }
 
 /* ══════════════════════════════════════════════════════
-   MODAL DE EXPORTAÇÃO — v3
-   ══════════════════════════════════════════════════════ */
-
-.modal--export { max-width: 460px; }
-
-.export-modal__subtitle {
-  font-family: var(--font-mono);
-  font-size: 0.72rem;
-  letter-spacing: 0.1em;
-  color: var(--text-dim);
-  text-transform: uppercase;
-  margin-bottom: 16px;
-}
-
-.export-options {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 14px;
-}
-
-.export-option {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
-  padding: 22px 16px;
-  background: var(--bg-panel);
-  border: 1px solid var(--border-mid);
-  border-radius: var(--radius-lg);
-  cursor: pointer;
-  transition: border-color var(--transition), background var(--transition), box-shadow var(--transition), transform 0.08s;
-  text-align: center;
-}
-.export-option:hover {
-  border-color: var(--cyan);
-  background: var(--bg-hover);
-  box-shadow: 0 0 18px var(--cyan-glow);
-  transform: translateY(-2px);
-}
-.export-option:active { transform: scale(0.97); }
-
-.export-option__icon {
-  font-family: var(--font-mono);
-  font-size: 1.8rem;
-  color: var(--cyan);
-  line-height: 1;
-  display: block;
-}
-.export-option__fmt {
-  font-family: var(--font-display);
-  font-size: 1.3rem;
-  font-weight: 700;
-  color: var(--text-bright);
-  letter-spacing: 0.06em;
-}
-.export-option__desc {
-  font-size: 0.72rem;
-  color: var(--text-dim);
-  line-height: 1.5;
-}
-
-@media (max-width: 480px) {
-  .export-options { grid-template-columns: 1fr; }
-}
-
-/* ══════════════════════════════════════════════════════
    MODAL DE CONFIGURAÇÕES — v4
    ══════════════════════════════════════════════════════ */
 
@@ -2616,11 +2550,6 @@ input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; }
   .modal__body  { padding: 14px; gap: 12px; }
   .modal__footer{ padding: 12px 14px; gap: 8px; }
   .modal__title { font-size: 0.9rem; }
-
-  .export-options { grid-template-columns: 1fr; gap: 10px; }
-  .export-option  { padding: 16px; flex-direction: row; gap: 12px; text-align: left; }
-  .export-option__icon { font-size: 1.4rem; flex-shrink: 0; }
-  .export-option__fmt  { font-size: 1rem; }
 
   .config-webhook-row { flex-direction: column; gap: 8px; }
   .config-webhook-row .btn { width: 100%; justify-content: center; }
