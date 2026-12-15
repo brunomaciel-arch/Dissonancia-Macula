@@ -2,9 +2,52 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Dissonância & Mácula — Central de Personagens</title>
+  <meta name="description" content="Fichas de personagem do RPG Dissonância & Mácula: perícias, arsenal, habilidades, rolagens com Discord e Modo Mestre." />
+  <meta name="theme-color" content="#050a14" />
+  <meta name="color-scheme" content="dark" />
+  <meta property="og:title" content="Dissonância & Mácula — Fichas de Personagem" />
+  <meta property="og:description" content="Fichas de personagem do RPG Dissonância & Mácula, com rolagens, Discord e Modo Mestre." />
+  <meta property="og:type" content="website" />
+  <meta property="og:image" content="icons/icon-512.png" />
+
+  <!-- Ícones e instalação como app (PWA) -->
+  <link rel="icon" type="image/png" sizes="32x32" href="icons/icon-32.png" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="D&M Fichas" />
+
+  <!-- Fontes: conexão antecipada + folha carregada em paralelo ao CSS
+       (antes vinham por @import dentro do style.css, em cadeia, travando a primeira pintura) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@400;500;600;700&family=Exo+2:wght@300;400;500;700&display=swap" />
   <link rel="stylesheet" href="style.css" />
+
+  <!-- Módulos: baixados todos em paralelo, em vez de descobertos import a import -->
+  <link rel="modulepreload" href="app.js" />
+  <link rel="modulepreload" href="ui.js" />
+  <link rel="modulepreload" href="state.js" />
+  <link rel="modulepreload" href="dice.js" />
+  <link rel="modulepreload" href="webhook.js" />
+  <link rel="modulepreload" href="a11y.js" />
+  <link rel="modulepreload" href="campaign.js" />
+  <link rel="modulepreload" href="account.js" />
+  <link rel="modulepreload" href="cloud.js" />
+  <link rel="modulepreload" href="firebase-config.js" />
+  <link rel="modulepreload" href="master.js" />
+  <link rel="modulepreload" href="forja.js" />
+  <link rel="modulepreload" href="forja-ameacas.js" />
+  <link rel="modulepreload" href="iniciativa.js" />
+  <link rel="modulepreload" href="desenvolvimento.js" />
+  <link rel="modulepreload" href="regras-dev.js" />
+  <link rel="modulepreload" href="doutrinas.js" />
+  <link rel="modulepreload" href="doutrinas-ui.js" />
+  <link rel="modulepreload" href="grimorio.js" />
   <script>
     // Aplica o tema salvo antes do primeiro paint, evitando flash do tema padrão
     (function() {
@@ -18,30 +61,32 @@
   </script>
 </head>
 <body>
+<a class="skip-link" href="#main-content">Pular para o conteúdo</a>
 
 <!-- ═══════════════ ROSTER ═══════════════ -->
 <div id="view-roster" class="view active">
   <header class="roster-header">
     <div class="roster-header__brand">
-      <span class="brand-glitch" data-text="DISSONÂNCIA">DISSONÂNCIA</span>
-      <span class="brand-sub">&amp; MÁCULA // CENTRAL DE PERSONAGENS</span>
+      <h1 class="sr-only">Dissonância &amp; Mácula — Central de Personagens</h1>
+      <span class="brand-glitch" data-text="DISSONÂNCIA" aria-hidden="true">DISSONÂNCIA</span>
+      <span class="brand-sub" aria-hidden="true">&amp; MÁCULA // CENTRAL DE PERSONAGENS</span>
     </div>
     <div class="roster-header__actions">
       <button id="btn-account" class="btn btn--ghost" title="Entrar ou criar conta para guardar suas fichas na nuvem">👤 Conta</button>
       <button id="btn-master" class="btn btn--ghost" title="Acompanhar as fichas dos jogadores">♛ Modo Mestre</button>
       <button id="btn-forja-home" class="btn btn--ghost" title="Montar armas com as regras do Arsenal">⚒ Forja de Armas</button>
-      <button id="btn-import" class="btn btn--ghost">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      <button id="btn-import" class="btn btn--ghost" title="Importar ficha de um arquivo .json">
+        <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
         Importar
       </button>
       <button id="btn-new-agent" class="btn btn--primary">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
         Novo Personagem
       </button>
     </div>
-    <input type="file" id="import-file-input" accept=".json" hidden />
+    <input type="file" id="import-file-input" accept=".json,application/json" hidden aria-label="Arquivo .json da ficha" />
   </header>
-  <main class="roster-grid" id="roster-grid">
+  <main class="roster-grid" id="roster-grid" aria-label="Personagens salvos">
     <div class="roster-empty" id="roster-empty">
       <div class="roster-empty__icon">◈</div>
       <p>Nenhum personagem registrado.</p>
@@ -54,11 +99,11 @@
 <div id="view-sheet" class="view">
 
   <header class="sheet-header">
-    <button id="btn-back" class="btn btn--ghost btn--icon" title="Voltar ao Roster">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+    <button id="btn-back" class="btn btn--ghost btn--icon" title="Voltar ao Roster" aria-label="Voltar à central de personagens">
+      <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
     </button>
     <div class="sheet-header__identity">
-      <span id="sheet-agent-name" class="sheet-header__name">—</span>
+      <h1 id="sheet-agent-name" class="sheet-header__name">—</h1>
       <span id="sheet-agent-title" class="sheet-header__title">—</span>
     </div>
     <div class="sheet-header__actions">
@@ -69,17 +114,18 @@
     </div>
   </header>
 
-  <nav class="tabs" role="tablist">
-    <button class="tab active" data-tab="0" role="tab">ID</button>
-    <button class="tab" data-tab="1" role="tab">Status</button>
-    <button class="tab" data-tab="2" role="tab">Perícias</button>
-    <button class="tab" data-tab="3" role="tab">Arsenal</button>
-    <button class="tab" data-tab="4" role="tab">Habilidades</button>
-    <button class="tab" data-tab="5" role="tab">Logbook</button>
+  <nav class="tabs" role="tablist" aria-label="Seções da ficha">
+    <button class="tab active" data-tab="0" role="tab" id="tab-0" aria-controls="panel-0" aria-selected="true" tabindex="0">ID</button>
+    <button class="tab" data-tab="1" role="tab" id="tab-1" aria-controls="panel-1" aria-selected="false" tabindex="-1">Status</button>
+    <button class="tab" data-tab="2" role="tab" id="tab-2" aria-controls="panel-2" aria-selected="false" tabindex="-1">Perícias</button>
+    <button class="tab" data-tab="3" role="tab" id="tab-3" aria-controls="panel-3" aria-selected="false" tabindex="-1">Arsenal</button>
+    <button class="tab" data-tab="4" role="tab" id="tab-4" aria-controls="panel-4" aria-selected="false" tabindex="-1">Habilidades</button>
+    <button class="tab" data-tab="5" role="tab" id="tab-5" aria-controls="panel-5" aria-selected="false" tabindex="-1">Logbook</button>
   </nav>
 
   <!-- ══ ABA 0: ID ══ -->
-  <section class="tab-panel active" data-panel="0" role="tabpanel">
+  <div id="main-content" tabindex="-1"></div>
+  <section class="tab-panel active" data-panel="0" role="tabpanel" id="panel-0" aria-labelledby="tab-0" tabindex="-1">
     <div class="id-layout">
 
       <!-- Coluna esquerda: campos de texto -->
@@ -122,8 +168,8 @@
       <div class="id-right">
         <div class="photo-wrapper" id="photo-wrapper">
           <!-- Placeholder: visível quando sem foto -->
-          <div class="photo-placeholder" id="photo-placeholder">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+          <div class="photo-placeholder" id="photo-placeholder" role="button" tabindex="0" aria-label="Adicionar foto do personagem">
+            <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
               <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
               <circle cx="12" cy="13" r="4"/>
             </svg>
@@ -131,16 +177,16 @@
           </div>
 
           <!-- Foto -->
-          <img id="agent-photo" src="" alt="Foto do Personagem" draggable="false" />
+          <img id="agent-photo" alt="Foto do personagem" draggable="false" decoding="async" />
 
           <!-- Controles: visíveis quando tem foto -->
           <div class="photo-controls" id="photo-controls">
             <button class="photo-ctrl-btn" id="photo-btn-change" title="Trocar foto">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="12" height="12"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+              <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="12" height="12"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
               Trocar
             </button>
             <button class="photo-ctrl-btn" id="photo-btn-move" title="Mover e dar zoom na foto">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="12" height="12"><polyline points="5 9 2 12 5 15"/><polyline points="9 5 12 2 15 5"/><polyline points="15 19 12 22 9 19"/><polyline points="19 9 22 12 19 15"/><line x1="2" y1="12" x2="22" y2="12"/><line x1="12" y1="2" x2="12" y2="22"/></svg>
+              <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="12" height="12"><polyline points="5 9 2 12 5 15"/><polyline points="9 5 12 2 15 5"/><polyline points="15 19 12 22 9 19"/><polyline points="19 9 22 12 19 15"/><line x1="2" y1="12" x2="22" y2="12"/><line x1="12" y1="2" x2="12" y2="22"/></svg>
               Mover
             </button>
           </div>
@@ -151,24 +197,24 @@
           <!-- Zoom slider (modo mover) -->
           <div class="photo-zoom-slider" id="photo-zoom-slider">
             <span class="photo-zoom-label" id="photo-zoom-label">zoom 1.0×</span>
-            <input class="photo-zoom-input" id="photo-zoom-input" type="range" min="1" max="3" step="0.05" value="1" />
+            <input class="photo-zoom-input" id="photo-zoom-input" type="range" min="1" max="3" step="0.05" value="1" aria-label="Zoom da foto" />
           </div>
         </div>
-        <input type="file" id="photo-input" accept="image/*" hidden />
+        <input type="file" id="photo-input" accept="image/*" hidden aria-label="Arquivo de imagem da foto" />
 
         <div class="summary-block">
           <p class="summary-label">VIDA</p>
-          <div class="summary-bar"><div class="bar-fill bar-fill--green" id="summary-vida-fill"></div></div>
+          <div class="summary-bar" aria-hidden="true"><div class="bar-fill bar-fill--green" id="summary-vida-fill"></div></div>
           <p class="summary-vals"><span id="summary-vida-cur">0</span> / <span id="summary-vida-max">0</span></p>
         </div>
         <div class="summary-block">
           <p class="summary-label">BARREIRA MÁGICA</p>
-          <div class="summary-bar"><div class="bar-fill bar-fill--cyan" id="summary-bm-fill"></div></div>
+          <div class="summary-bar" aria-hidden="true"><div class="bar-fill bar-fill--cyan" id="summary-bm-fill"></div></div>
           <p class="summary-vals"><span id="summary-bm-cur">0</span> / <span id="summary-bm-max">0</span></p>
         </div>
         <div class="summary-block">
           <p class="summary-label">FONTE</p>
-          <div class="fonte-pips" id="summary-fonte-pips"></div>
+          <div class="fonte-pips" id="summary-fonte-pips" role="img" aria-label="Fonte"></div>
         </div>
         <div class="summary-attrs">
           <p class="summary-label">ATRIBUTOS</p>
@@ -186,7 +232,7 @@
   </section>
 
   <!-- ══ ABA 1: STATUS ══ -->
-  <section class="tab-panel" data-panel="1" role="tabpanel">
+  <section class="tab-panel" data-panel="1" role="tabpanel" id="panel-1" aria-labelledby="tab-1" tabindex="-1">
     <div class="status-layout">
 
       <!-- Atributos -->
@@ -196,47 +242,47 @@
           <div class="attr-row" data-attr="raz">
             <div class="attr-info"><span class="attr-code">RAZ</span><span class="attr-name">Razão</span></div>
             <div class="attr-stepper">
-              <button class="stepper-btn" data-action="dec" data-target="raz">−</button>
-              <span class="stepper-val" id="attr-raz">0</span>
-              <button class="stepper-btn" data-action="inc" data-target="raz">+</button>
+              <button class="stepper-btn" data-action="dec" data-target="raz" aria-label="Diminuir Razão">−</button>
+              <span class="stepper-val" id="attr-raz" aria-live="polite" aria-label="Razão">0</span>
+              <button class="stepper-btn" data-action="inc" data-target="raz" aria-label="Aumentar Razão">+</button>
             </div>
-            <div class="attr-bar-mini"><div class="attr-bar-fill" id="attr-bar-raz"></div></div>
+            <div class="attr-bar-mini" aria-hidden="true"><div class="attr-bar-fill" id="attr-bar-raz"></div></div>
           </div>
           <div class="attr-row" data-attr="ins">
             <div class="attr-info"><span class="attr-code">INS</span><span class="attr-name">Instinto</span></div>
             <div class="attr-stepper">
-              <button class="stepper-btn" data-action="dec" data-target="ins">−</button>
-              <span class="stepper-val" id="attr-ins">0</span>
-              <button class="stepper-btn" data-action="inc" data-target="ins">+</button>
+              <button class="stepper-btn" data-action="dec" data-target="ins" aria-label="Diminuir Instinto">−</button>
+              <span class="stepper-val" id="attr-ins" aria-live="polite" aria-label="Instinto">0</span>
+              <button class="stepper-btn" data-action="inc" data-target="ins" aria-label="Aumentar Instinto">+</button>
             </div>
-            <div class="attr-bar-mini"><div class="attr-bar-fill" id="attr-bar-ins"></div></div>
+            <div class="attr-bar-mini" aria-hidden="true"><div class="attr-bar-fill" id="attr-bar-ins"></div></div>
           </div>
           <div class="attr-row" data-attr="pre">
             <div class="attr-info"><span class="attr-code">PRE</span><span class="attr-name">Precisão</span></div>
             <div class="attr-stepper">
-              <button class="stepper-btn" data-action="dec" data-target="pre">−</button>
-              <span class="stepper-val" id="attr-pre">0</span>
-              <button class="stepper-btn" data-action="inc" data-target="pre">+</button>
+              <button class="stepper-btn" data-action="dec" data-target="pre" aria-label="Diminuir Precisão">−</button>
+              <span class="stepper-val" id="attr-pre" aria-live="polite" aria-label="Precisão">0</span>
+              <button class="stepper-btn" data-action="inc" data-target="pre" aria-label="Aumentar Precisão">+</button>
             </div>
-            <div class="attr-bar-mini"><div class="attr-bar-fill" id="attr-bar-pre"></div></div>
+            <div class="attr-bar-mini" aria-hidden="true"><div class="attr-bar-fill" id="attr-bar-pre"></div></div>
           </div>
           <div class="attr-row" data-attr="prs">
             <div class="attr-info"><span class="attr-code">PRS</span><span class="attr-name">Presença</span></div>
             <div class="attr-stepper">
-              <button class="stepper-btn" data-action="dec" data-target="prs">−</button>
-              <span class="stepper-val" id="attr-prs">0</span>
-              <button class="stepper-btn" data-action="inc" data-target="prs">+</button>
+              <button class="stepper-btn" data-action="dec" data-target="prs" aria-label="Diminuir Presença">−</button>
+              <span class="stepper-val" id="attr-prs" aria-live="polite" aria-label="Presença">0</span>
+              <button class="stepper-btn" data-action="inc" data-target="prs" aria-label="Aumentar Presença">+</button>
             </div>
-            <div class="attr-bar-mini"><div class="attr-bar-fill" id="attr-bar-prs"></div></div>
+            <div class="attr-bar-mini" aria-hidden="true"><div class="attr-bar-fill" id="attr-bar-prs"></div></div>
           </div>
           <div class="attr-row" data-attr="fis">
             <div class="attr-info"><span class="attr-code">FIS</span><span class="attr-name">Físico</span></div>
             <div class="attr-stepper">
-              <button class="stepper-btn" data-action="dec" data-target="fis">−</button>
-              <span class="stepper-val" id="attr-fis">0</span>
-              <button class="stepper-btn" data-action="inc" data-target="fis">+</button>
+              <button class="stepper-btn" data-action="dec" data-target="fis" aria-label="Diminuir Físico">−</button>
+              <span class="stepper-val" id="attr-fis" aria-live="polite" aria-label="Físico">0</span>
+              <button class="stepper-btn" data-action="inc" data-target="fis" aria-label="Aumentar Físico">+</button>
             </div>
-            <div class="attr-bar-mini"><div class="attr-bar-fill" id="attr-bar-fis"></div></div>
+            <div class="attr-bar-mini" aria-hidden="true"><div class="attr-bar-fill" id="attr-bar-fis"></div></div>
           </div>
         </div>
         <div id="dist-root"></div>
@@ -251,13 +297,13 @@
           <div class="status-bar-header">
             <span class="status-label status-label--green">Vida</span>
             <div class="status-bar-inputs">
-              <input type="number" class="status-num-input" id="vida-cur" data-field="vidaCur" min="-10" />
+              <input type="number" inputmode="numeric" class="status-num-input" id="vida-cur" data-field="vidaCur" min="-10" aria-label="Vida atual" />
               <span class="status-sep">/</span>
-              <input type="number" class="status-num-input" id="vida-max" data-field="vidaMax" min="0" />
+              <input type="number" inputmode="numeric" class="status-num-input" id="vida-max" data-field="vidaMax" min="0" aria-label="Vida máxima" />
             </div>
           </div>
           <!-- Barra com zona crítica (-10 a 0) + zona normal (0 a max) -->
-          <div class="status-bar status-bar--vida" id="status-bar-vida">
+          <div class="status-bar status-bar--vida" id="status-bar-vida" aria-hidden="true">
             <div class="vida-critical-zone" id="vida-critical-zone">
               <div class="vida-critical-fill" id="vida-critical-fill"></div>
               <span class="vida-critical-label">ZONA CRÍTICA</span>
@@ -267,10 +313,10 @@
             </div>
           </div>
           <div class="status-quick-btns" id="vida-quick-btns">
-            <button class="sqb sqb--green" data-target="vida" data-action="max" title="Restaurar ao máximo">Máximo</button>
+            <button class="sqb sqb--green" data-target="vida" data-action="max" title="Restaurar ao máximo" aria-label="Vida ao máximo">Máximo</button>
             <div class="sqb-value-group">
-              <input type="text" class="sqb-input" id="vida-delta-input" placeholder="±valor" />
-              <button class="sqb sqb--ghost" data-target="vida" data-action="delta" title="Aplicar valor">OK</button>
+              <input type="text" inputmode="text" enterkeyhint="done" class="sqb-input" id="vida-delta-input" placeholder="±valor" aria-label="Somar ou tirar da Vida (ex.: -5 ou +3)" />
+              <button class="sqb sqb--ghost" data-target="vida" data-action="delta" title="Aplicar valor" aria-label="OK, aplicar na Vida">OK</button>
             </div>
           </div>
         </div>
@@ -280,17 +326,17 @@
           <div class="status-bar-header">
             <span class="status-label status-label--cyan">Barreira Mágica</span>
             <div class="status-bar-inputs">
-              <input type="number" class="status-num-input" id="bm-cur" data-field="bmCur" min="0" />
+              <input type="number" inputmode="numeric" class="status-num-input" id="bm-cur" data-field="bmCur" min="0" aria-label="Barreira Mágica atual" />
               <span class="status-sep">/</span>
-              <span class="status-num-display" id="bm-max-display">0</span>
+              <span class="status-num-display" id="bm-max-display" aria-label="Barreira Mágica máxima">0</span>
             </div>
           </div>
-          <div class="status-bar"><div class="status-bar__fill status-bar__fill--cyan" id="bar-bm"></div></div>
+          <div class="status-bar" aria-hidden="true"><div class="status-bar__fill status-bar__fill--cyan" id="bar-bm"></div></div>
           <div class="status-quick-btns">
-            <button class="sqb sqb--cyan" data-target="bm" data-action="max" title="Restaurar ao máximo">Máximo</button>
+            <button class="sqb sqb--cyan" data-target="bm" data-action="max" title="Restaurar ao máximo" aria-label="Barreira Mágica ao máximo">Máximo</button>
             <div class="sqb-value-group">
-              <input type="text" class="sqb-input" id="bm-delta-input" placeholder="±valor" />
-              <button class="sqb sqb--ghost" data-target="bm" data-action="delta" title="Aplicar valor">OK</button>
+              <input type="text" inputmode="text" enterkeyhint="done" class="sqb-input" id="bm-delta-input" placeholder="±valor" aria-label="Somar ou tirar da Barreira Mágica (ex.: -5 ou +3)" />
+              <button class="sqb sqb--ghost" data-target="bm" data-action="delta" title="Aplicar valor" aria-label="OK, aplicar na Barreira Mágica">OK</button>
             </div>
           </div>
           <p class="status-bar-formula">Limite: (RAZ + INS) × 5 = <strong id="bm-formula-result">0</strong></p>
@@ -299,7 +345,7 @@
         <!-- Tipo do Personagem (também define o tipo da Fonte) -->
         <div class="status-bar-group">
           <div class="status-bar-header"><span class="status-label">Tipo</span></div>
-          <div class="char-type-selector" id="char-type-selector">
+          <div class="char-type-selector" id="char-type-selector" role="group" aria-label="Tipo do personagem">
             <button class="char-type-option" data-type="ordem">Ordem</button>
             <button class="char-type-option" data-type="adrenalina">Adrenalina</button>
             <button class="char-type-option" data-type="ruina">Ruína</button>
@@ -311,13 +357,13 @@
           <div class="status-bar-header">
             <span class="status-label status-label--magenta">Fonte</span>
           </div>
-          <div class="fonte-pips-big" id="fonte-pips-big"></div>
+          <div class="fonte-pips-big" id="fonte-pips-big" role="group" aria-label="Fonte"></div>
         </div>
 
         <!-- Fontes de Ação -->
         <div class="status-bar-group">
           <div class="status-bar-header"><span class="status-label">Fontes de Ação</span></div>
-          <div class="hex-group" id="hex-group">
+          <div class="hex-group" id="hex-group" role="group" aria-label="Fontes de Ação">
             <button class="hex-pip" data-index="0" title="Fonte de Ação 1"></button>
             <button class="hex-pip" data-index="1" title="Fonte de Ação 2"></button>
             <button class="hex-pip" data-index="2" title="Fonte de Ação 3"></button>
@@ -332,18 +378,18 @@
           <div class="salvaguarda-row">
             <div class="salvaguarda-track">
               <span class="salvaguarda-track__label salvaguarda-track__label--vida">Vida</span>
-              <div class="hex-group hex-group--sm" id="salvaguarda-vida-group">
-                <button class="hex-pip hex-pip--green" data-track="vida" data-index="0"></button>
-                <button class="hex-pip hex-pip--green" data-track="vida" data-index="1"></button>
-                <button class="hex-pip hex-pip--green" data-track="vida" data-index="2"></button>
+              <div class="hex-group hex-group--sm" id="salvaguarda-vida-group" role="group" aria-label="Salvaguarda — Vida">
+                <button class="hex-pip hex-pip--green" data-track="vida" data-index="0" title="Salvaguarda — Vida 1" aria-label="Salvaguarda, Vida 1"></button>
+                <button class="hex-pip hex-pip--green" data-track="vida" data-index="1" title="Salvaguarda — Vida 2" aria-label="Salvaguarda, Vida 2"></button>
+                <button class="hex-pip hex-pip--green" data-track="vida" data-index="2" title="Salvaguarda — Vida 3" aria-label="Salvaguarda, Vida 3"></button>
               </div>
             </div>
             <div class="salvaguarda-track">
               <span class="salvaguarda-track__label salvaguarda-track__label--morte">Morte</span>
-              <div class="hex-group hex-group--sm" id="salvaguarda-morte-group">
-                <button class="hex-pip hex-pip--red" data-track="morte" data-index="0"></button>
-                <button class="hex-pip hex-pip--red" data-track="morte" data-index="1"></button>
-                <button class="hex-pip hex-pip--red" data-track="morte" data-index="2"></button>
+              <div class="hex-group hex-group--sm" id="salvaguarda-morte-group" role="group" aria-label="Salvaguarda — Morte">
+                <button class="hex-pip hex-pip--red" data-track="morte" data-index="0" title="Salvaguarda — Morte 1" aria-label="Salvaguarda, Morte 1"></button>
+                <button class="hex-pip hex-pip--red" data-track="morte" data-index="1" title="Salvaguarda — Morte 2" aria-label="Salvaguarda, Morte 2"></button>
+                <button class="hex-pip hex-pip--red" data-track="morte" data-index="2" title="Salvaguarda — Morte 3" aria-label="Salvaguarda, Morte 3"></button>
               </div>
             </div>
           </div>
@@ -352,8 +398,9 @@
 
       <!-- Condições Ativas (largura total) -->
       <div class="panel-card panel-card--full">
-        <h2 class="panel-card__title">Condições Ativas</h2>
+        <h2 class="panel-card__title" id="title-conditions">Condições Ativas</h2>
         <textarea
+          aria-labelledby="title-conditions"
           class="field-textarea"
           id="active-conditions"
           data-field="activeConditions"
@@ -372,7 +419,7 @@
   </section>
 
   <!-- ══ ABA 2: PERÍCIAS ══ -->
-  <section class="tab-panel" data-panel="2" role="tabpanel">
+  <section class="tab-panel" data-panel="2" role="tabpanel" id="panel-2" aria-labelledby="tab-2" tabindex="-1">
     <div class="skills-outer">
 
       <!-- Coluna esquerda: grupos de perícias -->
@@ -385,10 +432,10 @@
           </div>
           <div class="initiative-row">
             <span class="initiative-formula" title="O Peso é o modificador da arma: Desarmado +1 · Leve +0 · Médio −1 · Pesado −2">2d10 + INS + Peso da Arma</span>
-            <select class="initiative-weapon-select" id="initiative-weapon-select">
+            <select class="initiative-weapon-select" id="initiative-weapon-select" aria-label="Arma usada na Iniciativa">
               <option value="">Sem arma (+0)</option>
             </select>
-            <button class="weapon-roll-btn" id="btn-roll-initiative" title="Rolar Iniciativa">🎲</button>
+            <button class="weapon-roll-btn" id="btn-roll-initiative" title="Rolar Iniciativa" aria-label="Rolar Iniciativa">🎲</button>
           </div>
         </div>
 
@@ -469,7 +516,7 @@
       </div><!-- /.skills-layout -->
 
       <!-- Coluna direita: painel de rolagem inline -->
-      <div class="roll-panel" id="roll-panel">
+      <div class="roll-panel" id="roll-panel" role="region" aria-label="Rolagem">
         <div class="roll-panel__header">
           <span class="roll-panel__title">ROLAGEM</span>
           <button class="roll-panel__clear" id="btn-clear-history" title="Limpar histórico">↺ Limpar</button>
@@ -479,9 +526,9 @@
         <div class="roll-panel__bonus">
           <label class="roll-bonus__label" for="roll-bonus-input">Bônus</label>
           <div class="roll-bonus__ctrl">
-            <button class="roll-bonus__btn" id="roll-bonus-dec">−</button>
-            <input class="roll-bonus__val" type="number" id="roll-bonus-input" value="0" />
-            <button class="roll-bonus__btn" id="roll-bonus-inc">+</button>
+            <button class="roll-bonus__btn" id="roll-bonus-dec" aria-label="Diminuir bônus">−</button>
+            <input class="roll-bonus__val" type="number" inputmode="numeric" id="roll-bonus-input" value="0" />
+            <button class="roll-bonus__btn" id="roll-bonus-inc" aria-label="Aumentar bônus">+</button>
           </div>
         </div>
 
@@ -497,7 +544,7 @@
         </div>
 
         <!-- Resultado atual -->
-        <div class="roll-panel__result" id="roll-result-area">
+        <div class="roll-panel__result" id="roll-result-area" aria-live="polite" aria-atomic="true">
           <p class="roll-result__skill" id="roll-result-skill">—</p>
           <div class="roll-result__dice" id="roll-result-dice">
             <span class="roll-die" id="roll-d1">—</span>
@@ -516,17 +563,17 @@
         <div class="roll-panel__free">
           <label class="roll-free__label" for="roll-free-input">Dado livre</label>
           <div class="roll-free__row">
-            <input class="roll-free__input" type="text" id="roll-free-input"
-                   placeholder="ex: 4d6+2  /  3d8+1" spellcheck="false" />
+            <input class="roll-free__input" type="text" id="roll-free-input" enterkeyhint="go"
+                   placeholder="ex: 4d6+2  /  3d8+1" spellcheck="false" autocapitalize="off" autocomplete="off" />
             <button class="btn btn--primary btn--sm" id="roll-free-btn">Rolar</button>
           </div>
-          <p class="roll-free__error" id="roll-free-error"></p>
+          <p class="roll-free__error" id="roll-free-error" role="alert"></p>
         </div>
 
         <!-- Histórico -->
         <div class="roll-panel__history-wrap">
-          <p class="roll-panel__history-label">HISTÓRICO</p>
-          <ul class="roll-history-list" id="roll-history-list">
+          <p class="roll-panel__history-label" id="roll-history-label">HISTÓRICO</p>
+          <ul class="roll-history-list" id="roll-history-list" aria-labelledby="roll-history-label">
             <li class="roll-history__empty" id="roll-history-empty">Nenhuma rolagem ainda.</li>
           </ul>
         </div>
@@ -536,7 +583,7 @@
   </section>
 
   <!-- ══ ABA 3: ARSENAL ══ -->
-  <section class="tab-panel" data-panel="3" role="tabpanel">
+  <section class="tab-panel" data-panel="3" role="tabpanel" id="panel-3" aria-labelledby="tab-3" tabindex="-1">
     <div class="arsenal-layout">
 
       <div class="arsenal-counters">
@@ -544,15 +591,15 @@
         <!-- RD com presets -->
         <div class="big-counter">
           <p class="big-counter__label">RD (Traje)</p>
-          <div class="rd-presets">
+          <div class="rd-presets" role="group" aria-label="Traje">
             <button class="rd-preset" data-rd="0"  data-tier="comum">Comum<span>RD 0</span></button>
             <button class="rd-preset" data-rd="4"  data-tier="desenvolvido">Desenvolvido<span>RD 4</span></button>
             <button class="rd-preset" data-rd="8"  data-tier="avancado">Avançado<span>RD 8</span></button>
           </div>
           <div class="big-counter__ctrl">
-            <button class="counter-btn" data-action="dec" data-target="rd">−</button>
-            <input type="number" class="big-counter__val" id="rd-val" data-field="rd" min="0" value="0" />
-            <button class="counter-btn" data-action="inc" data-target="rd">+</button>
+            <button class="counter-btn" data-action="dec" data-target="rd" aria-label="Diminuir RD">−</button>
+            <input type="number" inputmode="numeric" class="big-counter__val" id="rd-val" data-field="rd" min="0" value="0" aria-label="RD do traje" />
+            <button class="counter-btn" data-action="inc" data-target="rd" aria-label="Aumentar RD">+</button>
           </div>
         </div>
 
@@ -560,9 +607,9 @@
         <div class="big-counter">
           <p class="big-counter__label">Créditos Universais</p>
           <div class="big-counter__ctrl">
-            <button class="counter-btn" data-action="dec" data-target="credits">−</button>
-            <input type="number" class="big-counter__val" id="credits-val" data-field="credits" min="0" value="0" />
-            <button class="counter-btn" data-action="inc" data-target="credits">+</button>
+            <button class="counter-btn" data-action="dec" data-target="credits" aria-label="Diminuir créditos">−</button>
+            <input type="number" inputmode="numeric" class="big-counter__val" id="credits-val" data-field="credits" min="0" value="0" aria-label="Créditos Universais" />
+            <button class="counter-btn" data-action="inc" data-target="credits" aria-label="Aumentar créditos">+</button>
           </div>
         </div>
 
@@ -576,7 +623,7 @@
             <button class="btn btn--primary btn--sm" id="btn-add-equipment">+ Adicionar Item</button>
           </div>
         </div>
-        <div class="table-wrapper">
+        <div class="table-wrapper" tabindex="0" role="region" aria-label="Tabela de equipamentos (role para os lados)">
           <table class="equipment-table" id="equipment-table">
             <thead><tr>
               <th class="col-name">Nome</th>
@@ -588,7 +635,7 @@
               <th class="col-price">Preço</th>
               <th class="col-qty">Qtd</th>
               <th class="col-weight" title="Modificador de Iniciativa: Desarmado +1 · Leve +0 · Médio −1 · Pesado −2">Peso</th>
-              <th class="col-remove"></th>
+              <th class="col-remove"><span class="sr-only">Remover</span></th>
             </tr></thead>
             <tbody id="equipment-body"></tbody>
           </table>
@@ -611,9 +658,9 @@
           <h2 class="panel-card__title">Consumíveis</h2>
           <button class="btn btn--primary btn--sm" id="btn-add-consumable">+ Adicionar Consumível</button>
         </div>
-        <div class="table-wrapper">
+        <div class="table-wrapper" tabindex="0" role="region" aria-label="Tabela de consumíveis (role para os lados)">
           <table class="equipment-table" id="consumable-table">
-            <thead><tr><th>Nome</th><th>Função</th><th>Descrição</th><th>Qtd</th><th></th></tr></thead>
+            <thead><tr><th>Nome</th><th>Função</th><th>Descrição</th><th>Qtd</th><th><span class="sr-only">Remover</span></th></tr></thead>
             <tbody id="consumable-body"></tbody>
           </table>
         </div>
@@ -624,7 +671,7 @@
   </section>
 
   <!-- ══ ABA 4: HABILIDADES ══ -->
-  <section class="tab-panel" data-panel="4" role="tabpanel">
+  <section class="tab-panel" data-panel="4" role="tabpanel" id="panel-4" aria-labelledby="tab-4" tabindex="-1">
     <div class="abilities-layout">
       <div class="abilities-toolbar">
         <button class="btn btn--primary" id="btn-add-ability">+ Nova Habilidade</button>
@@ -636,17 +683,17 @@
   </section>
 
   <!-- ══ ABA 5: LOGBOOK ══ -->
-  <section class="tab-panel" data-panel="5" role="tabpanel">
+  <section class="tab-panel" data-panel="5" role="tabpanel" id="panel-5" aria-labelledby="tab-5" tabindex="-1">
     <div class="logbook-layout">
 
       <!-- ── Painel lateral ── -->
-      <aside class="logbook-sidebar">
+      <aside class="logbook-sidebar" aria-label="Entradas do Logbook">
         <div class="logbook-sidebar__header">
           <div class="logbook-sidebar__title">
             <span class="logbook-sidebar__slash">/ /</span>
             <span>ENTRADAS</span>
           </div>
-          <button class="logbook-add-btn" id="btn-add-note" title="Nova nota">+</button>
+          <button class="logbook-add-btn" id="btn-add-note" title="Nova nota" aria-label="Nova nota">+</button>
         </div>
         <div class="logbook-sidebar__divider"></div>
         <ul class="logbook-list" id="logbook-list">
@@ -678,10 +725,10 @@
               <span class="logbook-entry__date" id="logbook-entry-date">—</span>
             </div>
             <div class="logbook-entry__actions">
-              <button class="logbook-delete-btn" id="logbook-btn-delete" title="Deletar nota">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="13" height="13"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4h6v2"/></svg>
+              <button class="logbook-delete-btn" id="logbook-btn-delete" title="Deletar nota" aria-label="Deletar nota">
+                <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="13" height="13"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4h6v2"/></svg>
               </button>
-              <button class="logbook-close-btn" id="logbook-btn-close" title="Fechar nota">✕</button>
+              <button class="logbook-close-btn" id="logbook-btn-close" title="Fechar nota" aria-label="Fechar nota">✕</button>
             </div>
           </div>
 
@@ -691,6 +738,7 @@
           <input
             class="logbook-entry__title-input"
             id="logbook-entry-title"
+            aria-label="Título da nota"
             type="text"
             placeholder="// TÍTULO DA ENTRADA..."
             spellcheck="false"
@@ -702,6 +750,7 @@
           <textarea
             class="logbook-entry__content"
             id="logbook-entry-content"
+            aria-label="Texto da nota"
             placeholder="Escreva suas anotações de campo aqui..."
             spellcheck="false"
           ></textarea>
@@ -718,11 +767,11 @@
 <!-- ═══════════════ TELA DE MESTRE ═══════════════ -->
 <div id="view-master" class="view">
   <header class="master-header">
-    <button id="master-btn-back" class="btn btn--ghost btn--icon" title="Voltar">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+    <button id="master-btn-back" class="btn btn--ghost btn--icon" title="Voltar" aria-label="Voltar à central de personagens">
+      <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
     </button>
     <div class="master-header__title">
-      <span class="master-header__name">MODO MESTRE</span>
+      <h1 class="master-header__name">MODO MESTRE</h1>
       <span class="master-header__sub" id="master-user">sem login</span>
     </div>
     <div class="master-header__actions">
@@ -735,13 +784,13 @@
   </header>
 
   <main class="master-body">
-    <div class="master-notice" id="master-notice" hidden></div>
+    <div class="master-notice" id="master-notice" role="status" hidden></div>
 
     <section class="panel-card" id="master-campaigns-panel" hidden>
       <div class="panel-card__header">
         <h2 class="panel-card__title">Campanhas</h2>
         <div class="master-new">
-          <input class="field-input" id="master-new-name" type="text" maxlength="60" placeholder="Nome da nova campanha..." />
+          <input class="field-input" id="master-new-name" type="text" maxlength="60" placeholder="Nome da nova campanha..." aria-label="Nome da nova campanha" enterkeyhint="go" />
           <button class="btn btn--primary btn--sm" id="master-btn-create">Gerar código</button>
         </div>
       </div>
@@ -754,7 +803,7 @@
           <h2 class="panel-card__title" id="master-camp-title">—</h2>
           <p class="master-code-line">Código para os jogadores:
             <strong id="master-camp-code">—</strong>
-            <button class="btn btn--ghost btn--sm" id="master-btn-copy">Copiar</button>
+            <button class="btn btn--ghost btn--sm" id="master-btn-copy" aria-label="Copiar código da campanha">Copiar</button>
           </p>
         </div>
       </div>
@@ -766,7 +815,7 @@
 <!-- ══ MODAIS ══ -->
 <div class="modal-backdrop" id="modal-new-agent" hidden>
   <div class="modal">
-    <div class="modal__header"><h2 class="modal__title">Novo Personagem</h2><button class="modal__close" id="modal-close-new">✕</button></div>
+    <div class="modal__header"><h2 class="modal__title">Novo Personagem</h2><button class="modal__close" id="modal-close-new" aria-label="Fechar">✕</button></div>
     <div class="modal__body">
       <div class="field-group"><label class="field-label" for="new-agent-name">Nome *</label><input class="field-input" type="text" id="new-agent-name" placeholder="Nome do personagem..." /></div>
       <div class="field-group"><label class="field-label" for="new-agent-title">Título / Codinome</label><input class="field-input" type="text" id="new-agent-title" placeholder="Codinome..." /></div>
@@ -780,7 +829,7 @@
 
 <div class="modal-backdrop" id="modal-confirm-delete" hidden>
   <div class="modal modal--danger">
-    <div class="modal__header"><h2 class="modal__title">Deletar Personagem</h2><button class="modal__close" id="modal-close-delete">✕</button></div>
+    <div class="modal__header"><h2 class="modal__title">Deletar Personagem</h2><button class="modal__close" id="modal-close-delete" aria-label="Fechar">✕</button></div>
     <div class="modal__body"><p>Deletar <strong id="delete-agent-name-display"></strong>? Irreversível.</p></div>
     <div class="modal__footer">
       <button class="btn btn--ghost" id="modal-cancel-delete">Cancelar</button>
@@ -794,18 +843,18 @@
   <div class="modal modal--config">
     <div class="modal__header">
       <h2 class="modal__title">⚑ Campanha</h2>
-      <button class="modal__close" id="modal-close-campaign">✕</button>
+      <button class="modal__close" id="modal-close-campaign" aria-label="Fechar">✕</button>
     </div>
     <div class="modal__body">
       <div class="config-section">
         <p class="config-section__title">Código da campanha</p>
         <p class="config-section__desc">Peça o código ao mestre. Ao conectar, ele passa a ver esta ficha e a mantém atualizada. Não são compartilhados: Logbook, histórico de rolagens, webhooks do Discord e a foto original (só uma miniatura).</p>
         <div class="config-webhook-row">
-          <input class="field-input" id="campaign-code-input" type="text" maxlength="9" placeholder="XXXX-XXXX" autocomplete="off" spellcheck="false" />
+          <input class="field-input" id="campaign-code-input" type="text" maxlength="9" placeholder="XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Código da campanha" enterkeyhint="go" />
           <button class="btn btn--primary btn--sm" id="campaign-btn-connect">Conectar</button>
           <button class="btn btn--danger btn--sm" id="campaign-btn-disconnect" hidden>Desconectar</button>
         </div>
-        <p class="config-feedback" id="campaign-feedback"></p>
+        <p class="config-feedback" id="campaign-feedback" role="status"></p>
       </div>
       <div class="config-section">
         <p class="config-section__title">Conta</p>
@@ -825,19 +874,19 @@
   <div class="modal modal--config">
     <div class="modal__header">
       <h2 class="modal__title">👤 Conta</h2>
-      <button class="modal__close" id="modal-close-account">✕</button>
+      <button class="modal__close" id="modal-close-account" aria-label="Fechar">✕</button>
     </div>
     <div class="modal__body">
       <div class="config-section">
         <p class="config-section__title">Sua conta</p>
-        <p class="config-section__desc" id="account-status">—</p>
+        <p class="config-section__desc" id="account-status" role="status">—</p>
         <p class="config-section__desc">Com uma conta, suas fichas ficam guardadas na nuvem e acompanham você em qualquer aparelho. Sem conta, elas continuam apenas neste navegador. A conta também serve para o Modo Mestre.</p>
       </div>
 
       <div class="config-section" id="account-guest" hidden>
         <p class="config-section__title">Entrar ou criar conta</p>
-        <input class="field-input" id="account-email" type="email" placeholder="seu@email.com" autocomplete="email" spellcheck="false" />
-        <input class="field-input" id="account-password" type="password" placeholder="Senha (mín. 6 caracteres)" autocomplete="current-password" />
+        <input class="field-input" id="account-email" type="email" inputmode="email" placeholder="seu@email.com" autocomplete="email" autocapitalize="off" spellcheck="false" aria-label="E-mail" />
+        <input class="field-input" id="account-password" type="password" placeholder="Senha (mín. 6 caracteres)" autocomplete="current-password" aria-label="Senha" />
         <div class="config-webhook-row">
           <button class="btn btn--primary btn--sm" id="account-btn-signin">Entrar</button>
           <button class="btn btn--ghost btn--sm" id="account-btn-signup">Criar conta</button>
@@ -856,7 +905,7 @@
         </div>
       </div>
 
-      <p class="config-feedback" id="account-feedback"></p>
+      <p class="config-feedback" id="account-feedback" role="status"></p>
     </div>
     <div class="modal__footer">
       <button class="btn btn--ghost" id="modal-cancel-account">Fechar</button>
@@ -869,7 +918,7 @@
   <div class="modal modal--wide">
     <div class="modal__header">
       <h2 class="modal__title">Ficha do jogador <small class="md-readonly">somente leitura</small></h2>
-      <button class="modal__close" id="master-detail-close">✕</button>
+      <button class="modal__close" id="master-detail-close" aria-label="Fechar">✕</button>
     </div>
     <div class="modal__body md-body" id="master-detail-body"></div>
     <div class="modal__footer md-footer">
@@ -887,7 +936,7 @@
   <div class="modal">
     <div class="modal__header">
       <h2 class="modal__title" id="grant-title">Conceder</h2>
-      <button class="modal__close" id="grant-btn-close">✕</button>
+      <button class="modal__close" id="grant-btn-close" aria-label="Fechar">✕</button>
     </div>
     <div class="modal__body" id="grant-form"></div>
     <div class="modal__footer">
@@ -897,27 +946,27 @@
   </div>
 </div>
 
-<div class="toast-container" id="toast-container"></div>
+<div class="toast-container" id="toast-container" role="status" aria-live="polite"></div>
 
 <!-- ══ MODAL: EXPORTAR ══ -->
 <div class="modal-backdrop" id="modal-export" hidden>
   <div class="modal modal--export">
     <div class="modal__header">
       <h2 class="modal__title">Exportar Ficha</h2>
-      <button class="modal__close" id="modal-close-export">✕</button>
+      <button class="modal__close" id="modal-close-export" aria-label="Fechar">✕</button>
     </div>
     <div class="modal__body">
       <p class="export-modal__subtitle">Como deseja exportar?</p>
       <div class="export-options">
 
         <button class="export-option" id="export-btn-json">
-          <span class="export-option__icon">{}</span>
+          <span class="export-option__icon" aria-hidden="true">{}</span>
           <span class="export-option__fmt">.json</span>
           <span class="export-option__desc">Arquivo estruturado para reimportar no site. Preserva todos os dados.</span>
         </button>
 
         <button class="export-option" id="export-btn-txt">
-          <span class="export-option__icon">≡</span>
+          <span class="export-option__icon" aria-hidden="true">≡</span>
           <span class="export-option__fmt">.txt</span>
           <span class="export-option__desc">Ficha formatada para leitura. Ideal para Discord, WhatsApp ou impressão.</span>
         </button>
@@ -927,10 +976,6 @@
   </div>
 </div>
 
-<script type="module" src="state.js"></script>
-<script type="module" src="webhook.js"></script>
-<script type="module" src="dice.js"></script>
-<script type="module" src="ui.js"></script>
 <script type="module" src="app.js"></script>
 
 <!-- ══ MODAL: CONFIGURAÇÕES ══ -->
@@ -938,24 +983,24 @@
   <div class="modal modal--config">
     <div class="modal__header">
       <h2 class="modal__title">⚙ Configurações do Personagem</h2>
-      <button class="modal__close" id="modal-close-config">✕</button>
+      <button class="modal__close" id="modal-close-config" aria-label="Fechar">✕</button>
     </div>
     <div class="modal__body">
 
       <div class="config-section">
         <p class="config-section__title">Tema Visual</p>
         <p class="config-section__desc">Aplicado globalmente e mantido entre sessões.</p>
-        <div class="theme-selector" id="theme-selector">
+        <div class="theme-selector" id="theme-selector" role="group" aria-label="Tema visual">
           <button class="theme-option" data-theme="default">
-            <span class="theme-option__swatch theme-option__swatch--default"></span>
+            <span aria-hidden="true" class="theme-option__swatch theme-option__swatch--default"></span>
             <span class="theme-option__name">Cyberpunk</span>
           </button>
           <button class="theme-option" data-theme="terminal">
-            <span class="theme-option__swatch theme-option__swatch--terminal"></span>
+            <span aria-hidden="true" class="theme-option__swatch theme-option__swatch--terminal"></span>
             <span class="theme-option__name">Terminal</span>
           </button>
           <button class="theme-option" data-theme="amber">
-            <span class="theme-option__swatch theme-option__swatch--amber"></span>
+            <span aria-hidden="true" class="theme-option__swatch theme-option__swatch--amber"></span>
             <span class="theme-option__name">Âmbar</span>
           </button>
         </div>
@@ -965,22 +1010,22 @@
         <p class="config-section__title">Discord — Webhook de Rolagens</p>
         <p class="config-section__desc">As rolagens de perícias aparecerão neste canal.</p>
         <div class="config-webhook-row">
-          <input class="field-input" type="url" id="config-webhook-rolagens"
+          <input class="field-input" type="url" inputmode="url" autocapitalize="off" spellcheck="false" aria-label="URL do webhook de rolagens" id="config-webhook-rolagens"
                  placeholder="https://discord.com/api/webhooks/..." />
           <button class="btn btn--ghost btn--sm" id="config-test-rolagens">Testar</button>
         </div>
-        <p class="config-feedback" id="config-feedback-rolagens"></p>
+        <p class="config-feedback" id="config-feedback-rolagens" role="status"></p>
       </div>
 
       <div class="config-section">
         <p class="config-section__title">Discord — Webhook de Status</p>
         <p class="config-section__desc">Alterações de Vida, BM e Fonte aparecerão neste canal.</p>
         <div class="config-webhook-row">
-          <input class="field-input" type="url" id="config-webhook-status"
+          <input class="field-input" type="url" inputmode="url" autocapitalize="off" spellcheck="false" aria-label="URL do webhook de status" id="config-webhook-status"
                  placeholder="https://discord.com/api/webhooks/..." />
           <button class="btn btn--ghost btn--sm" id="config-test-status">Testar</button>
         </div>
-        <p class="config-feedback" id="config-feedback-status"></p>
+        <p class="config-feedback" id="config-feedback-status" role="status"></p>
       </div>
 
     </div>
