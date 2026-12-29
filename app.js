@@ -7,6 +7,7 @@ import { renderRoster, bindRosterEvents, bindSheetEvents, showView, reduzirFotos
 import { bindSkillRolls } from './dice.js';
 import { getTheme, applyTheme } from './state.js';
 import { initA11y } from './a11y.js';
+import { initHud } from './hud.js';
 
 /* ══════════════════════════
    INICIALIZAÇÃO
@@ -38,6 +39,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // 5c. Acessibilidade (teclado, leitor de tela, diálogos) e modo offline (service worker)
   initA11y();
+
+  // 5d. Topo da ficha: status rápido, chip de Campanha e menu ⋯ (só exibição)
+  initHud();
 
   // 6. Prevenir perda acidental ao fechar a aba com ficha aberta
   window.addEventListener('beforeunload', (e) => {

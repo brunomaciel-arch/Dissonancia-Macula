@@ -10,12 +10,12 @@
    Ao mudar a lista de arquivos, troque a versão abaixo.
    ══════════════════════════════════════════════════════ */
 
-const CACHE = 'dm-shell-v1';
+const CACHE = 'dm-shell-v2';
 const FONTS = 'dm-fonts-v1';
 
 const SHELL = [
-  './', 'index.html', 'style.css', 'manifest.webmanifest',
-  'app.js', 'a11y.js', 'state.js', 'ui.js', 'dice.js', 'webhook.js',
+  './', 'index.html', 'style.css', 'design.css', 'manifest.webmanifest',
+  'app.js', 'a11y.js', 'hud.js', 'state.js', 'ui.js', 'dice.js', 'webhook.js',
   'campaign.js', 'account.js', 'cloud.js', 'firebase-config.js', 'master.js',
   'forja.js', 'forja-ameacas.js', 'iniciativa.js',
   'desenvolvimento.js', 'regras-dev.js', 'doutrinas.js', 'doutrinas-ui.js', 'grimorio.js',
