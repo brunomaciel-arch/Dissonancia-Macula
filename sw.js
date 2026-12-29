@@ -10,7 +10,7 @@
    Ao mudar a lista de arquivos, troque a versão abaixo.
    ══════════════════════════════════════════════════════ */
 
-const CACHE = 'dm-shell-v2';
+const CACHE = 'dm-shell-v3';
 const FONTS = 'dm-fonts-v1';
 
 const SHELL = [

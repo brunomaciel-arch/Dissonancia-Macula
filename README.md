@@ -250,6 +250,8 @@ O visual fica em duas camadas: `style.css` (base) e `design.css` (ajuste fino, c
 - **Topo da ficha (`hud.js`):** monograma, Forma Primária no subtítulo, chip de Campanha (verde conectada, dourado se não sincronizou), status rápido (Vida, Barreira, Fonte, Fontes de Ação, RD e Condições) em todas as abas e ponto dourado na aba Status quando há PD para gastar. Tudo só exibe; edita-se nas abas como antes.
 - **Menu ⋯:** guarda o Deletar. No celular, também Campanha, Exportar e Configurações (no tablet, Exportar). Abre com Enter, anda com as setas e fecha com Esc.
 - **Celular:** as abas viram uma barra fixa no rodapé, com ícones; a faixa de rolagem e os avisos ficam acima dela.
+- **Abas:** todos os cartões têm uma faixa de título com linha fina embaixo; o quadradinho colorido só aparece onde a cor tem papel (Vida, Condições, Desenvolvimento, RD e Créditos). Listas (Atributos, Desenvolvimento, Bônus, Logbook) usam linhas finas em vez de caixas soltas, e os controles de escolha (Tipo, Traje, Categoria do veículo) são segmentados.
+- **ID:** cartões Identidade e História; o Resumo mostra cada atributo na cor dele.
 - **Perícias:** Iniciativa e Doutrina lado a lado, Arsenal embaixo e as perícias em colunas (FIS · RAZ · PRE | INS · PRS | Híbridos), que viram 2 e depois 1 coluna em telas menores.
 
 ---
