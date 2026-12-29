@@ -166,38 +166,46 @@
 
       <!-- Coluna esquerda: campos de texto -->
       <div class="id-left">
-        <div class="field-group">
-          <label class="field-label" for="agent-name">Nome do Personagem</label>
-          <input class="field-input" type="text" id="agent-name" data-field="name" placeholder="Nome completo..." />
-        </div>
-        <div class="field-group">
-          <label class="field-label" for="agent-title">Título / Codinome</label>
-          <input class="field-input" type="text" id="agent-title" data-field="title" placeholder="Ex: O Andarilho..." />
-        </div>
-        <div class="id-row">
-          <div class="field-group">
-            <label class="field-label" for="agent-forma-primaria">Forma Primária</label>
-            <select class="field-input field-select" id="agent-forma-primaria" data-field="formaPrimaria"></select>
+        <section class="panel-card id-card" aria-labelledby="title-identidade">
+          <h2 class="panel-card__title" id="title-identidade">Identidade</h2>
+          <div class="id-grid">
+            <div class="field-group">
+              <label class="field-label" for="agent-name">Nome do Personagem</label>
+              <input class="field-input" type="text" id="agent-name" data-field="name" placeholder="Nome completo..." />
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="agent-title">Título / Codinome</label>
+              <input class="field-input" type="text" id="agent-title" data-field="title" placeholder="Ex: O Andarilho..." />
+            </div>
+            <div class="id-row">
+              <div class="field-group">
+                <label class="field-label" for="agent-forma-primaria">Forma Primária</label>
+                <select class="field-input field-select" id="agent-forma-primaria" data-field="formaPrimaria"></select>
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="agent-forma-secundaria">Forma Secundária</label>
+                <select class="field-input field-select" id="agent-forma-secundaria" data-field="formaSecundaria"></select>
+              </div>
+            </div>
+            <div class="id-row id-row--small">
+              <div class="field-group">
+                <label class="field-label" for="agent-age">Idade</label>
+                <input class="field-input" type="number" id="agent-age" data-field="age" min="0" max="999" placeholder="—" />
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="agent-birthdate">Nascimento (ano)</label>
+                <input class="field-input" type="number" id="agent-birthdate" data-field="birthdate" min="0" placeholder="—" />
+              </div>
+            </div>
           </div>
+        </section>
+        <section class="panel-card id-card id-card--historia" aria-labelledby="title-historia">
+          <h2 class="panel-card__title" id="title-historia">História</h2>
           <div class="field-group">
-            <label class="field-label" for="agent-forma-secundaria">Forma Secundária</label>
-            <select class="field-input field-select" id="agent-forma-secundaria" data-field="formaSecundaria"></select>
+            <label class="field-label sr-only" for="agent-history">História do Personagem</label>
+            <textarea class="field-textarea" id="agent-history" data-field="history" rows="10" placeholder="Escreva a história do personagem..."></textarea>
           </div>
-        </div>
-        <div class="id-row">
-          <div class="field-group">
-            <label class="field-label" for="agent-age">Idade</label>
-            <input class="field-input" type="number" id="agent-age" data-field="age" min="0" max="999" placeholder="—" />
-          </div>
-          <div class="field-group">
-            <label class="field-label" for="agent-birthdate">Nascimento (ano)</label>
-            <input class="field-input" type="number" id="agent-birthdate" data-field="birthdate" min="0" placeholder="—" />
-          </div>
-        </div>
-        <div class="field-group">
-          <label class="field-label" for="agent-history">História do Personagem</label>
-          <textarea class="field-textarea" id="agent-history" data-field="history" rows="10" placeholder="Escreva a história do personagem..."></textarea>
-        </div>
+        </section>
       </div><!-- /.id-left -->
 
       <!-- Coluna direita: foto em cima, resumo embaixo -->
@@ -238,6 +246,7 @@
         </div>
         <input type="file" id="photo-input" accept="image/*" hidden aria-label="Arquivo de imagem da foto" />
 
+        <h2 class="panel-card__title id-right__title">Resumo</h2>
         <div class="summary-block">
           <p class="summary-label">VIDA</p>
           <div class="summary-bar" aria-hidden="true"><div class="bar-fill bar-fill--green" id="summary-vida-fill"></div></div>
@@ -433,7 +442,7 @@
       </div>
 
       <!-- Condições Ativas (largura total) -->
-      <div class="panel-card panel-card--full">
+      <div class="panel-card panel-card--full" data-accent="perigo">
         <h2 class="panel-card__title" id="title-conditions">Condições Ativas</h2>
         <textarea
           aria-labelledby="title-conditions"
@@ -446,7 +455,7 @@
       </div>
 
       <!-- Desenvolvimento (largura total, abaixo dos dois cards) -->
-      <div class="panel-card panel-card--full">
+      <div class="panel-card panel-card--full" data-accent="valor">
         <h2 class="panel-card__title">Desenvolvimento</h2>
         <div id="dev-root"></div>
       </div>
