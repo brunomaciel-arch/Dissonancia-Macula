@@ -90,6 +90,13 @@
 }
 
 /* ════════════════ BASE ════════════════ */
+/* O atributo hidden sempre esconde. Antes, regras como .btn, .panel-card e
+   .config-section (display: flex) passavam por cima dele, e apareciam coisas que o
+   código mandava esconder: "Sair" e os painéis do Modo Mestre sem login,
+   "Desconectar" sem campanha, e os dois blocos da Conta ao mesmo tempo. */
+.btn[hidden],
+.panel-card[hidden],
+.config-section[hidden] { display: none; }
 /* Padrão: fundo liso (Terminal e Âmbar mantêm a grade deles) */
 html:not([data-theme]) body,
 [data-theme="default"] body { background-image: none; }
