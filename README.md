@@ -240,6 +240,20 @@ Todos os dados são salvos automaticamente no `localStorage` do navegador. A fic
 
 ---
 
+## Design
+
+O visual fica em duas camadas: `style.css` (base) e `design.css` (ajuste fino, carregado depois). A camada de design só muda aparência, nunca regras ou campos.
+
+- **Papéis de cor:** ciano = ação · magenta = magia/Fonte · ouro = valor (RD, Iniciativa, dano) · verde = vida · vermelho = perigo. Bordas e superfícies são neutras; o neon fica para o que se clica e para estados.
+- **Papéis de tipo:** Rajdhani para títulos, rótulos e botões · Exo 2 para textos e campos · Share Tech Mono para números.
+- **Tokens por tema:** `--line`, `--surface`, `--track` e os demais ficam no topo de `design.css`, com valores próprios para Padrão, Terminal e Âmbar.
+- **Topo da ficha (`hud.js`):** monograma, Forma Primária no subtítulo, chip de Campanha (verde conectada, dourado se não sincronizou), status rápido (Vida, Barreira, Fonte, Fontes de Ação, RD e Condições) em todas as abas e ponto dourado na aba Status quando há PD para gastar. Tudo só exibe; edita-se nas abas como antes.
+- **Menu ⋯:** guarda o Deletar. No celular, também Campanha, Exportar e Configurações (no tablet, Exportar). Abre com Enter, anda com as setas e fecha com Esc.
+- **Celular:** as abas viram uma barra fixa no rodapé, com ícones; a faixa de rolagem e os avisos ficam acima dela.
+- **Perícias:** Iniciativa e Doutrina lado a lado, Arsenal embaixo e as perícias em colunas (FIS · RAZ · PRE | INS · PRS | Híbridos), que viram 2 e depois 1 coluna em telas menores.
+
+---
+
 ## Acessibilidade
 
 O site segue as diretrizes WCAG 2.2 (nível AA) no que foi possível sem mudar o visual. A lógica fica em `a11y.js`:
